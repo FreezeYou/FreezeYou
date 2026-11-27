@@ -12,6 +12,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
 import cf.playhi.freezeyou.R
+import cf.playhi.freezeyou.appfunctions.AppFunctionsStateManager
 import cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageBooleanKeys.enableAuthentication
 import cf.playhi.freezeyou.ui.AppLockActivity
 import cf.playhi.freezeyou.utils.AuthenticationUtils.isBiometricPromptPartAvailable
@@ -36,6 +37,7 @@ class SettingsSecurityFragment : PreferenceFragmentCompat() {
                         .putBoolean(enableAuthentication.name, true)
                         .apply()
                     findPreference<CheckBoxPreference>(enableAuthentication.name)?.isChecked = true
+                    AppFunctionsStateManager.syncEnabledStateAsync(activity)
                 }
             }
         }

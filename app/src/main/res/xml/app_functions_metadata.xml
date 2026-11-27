@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:instructions="FreezeYou manages freezing (disabling or hiding) and unfreezing installed Android applications and user-defined application lists. Use searchApps or listFrozenApps to resolve application names to package names before calling freezeApp or unfreezeApp."
+    app:displayDescription="@string/appFunctionsDisplayDescription" />

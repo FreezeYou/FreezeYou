@@ -572,4 +572,10 @@
         <item>dark</item>
         <item>black</item>
     </string-array>
+    <string name="enableAppFunctions">Enable Android AppFunctions</string>
+    <string name="enableAppFunctionsSummary">Allow authorized on-device AI assistants (Android 16+) to query FreezeYou status and freeze/unfreeze apps</string>
+    <string name="enableAppFunctionsSummaryAppLockActive">App Lock is enabled: read-only queries remain allowed while freeze/unfreeze actions are paused</string>
+    <string name="allowAppFunctionsFreezeSystemApps">Allow AppFunctions to freeze system apps</string>
+    <string name="allowAppFunctionsFreezeSystemAppsSummary">Disabled by default to prevent assistants from accidentally disabling critical system apps</string>
+    <string name="appFunctionsDisplayDescription">Query frozen applications and lists, and freeze or unfreeze apps with FreezeYou</string>
 </resources>

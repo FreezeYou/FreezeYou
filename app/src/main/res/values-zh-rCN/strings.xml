@@ -470,4 +470,10 @@
         <item>暗色</item>
         <item>黑色</item>
     </string-array>
+    <string name="enableAppFunctions">启用 Android AppFunctions</string>
+    <string name="enableAppFunctionsSummary">允许经授权的设备端 AI 助手（Android 16+）查询 FreezeYou 状态以及冻结/解冻应用</string>
+    <string name="enableAppFunctionsSummaryAppLockActive">应用锁已启用：只读查询保持可用，冻结/解冻操作已暂停</string>
+    <string name="allowAppFunctionsFreezeSystemApps">允许通过 AppFunctions 冻结系统应用</string>
+    <string name="allowAppFunctionsFreezeSystemAppsSummary">默认关闭，以防止助手误冻结关键系统应用</string>
+    <string name="appFunctionsDisplayDescription">使用 FreezeYou 查询已冻结应用与列表，并冻结或解冻应用</string>
 </resources>

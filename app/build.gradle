@@ -1,6 +1,7 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-parcelize'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'com.google.devtools.ksp'
 
 android {
     dependenciesInfo {
@@ -17,10 +18,10 @@ android {
     buildToolsVersion = '37.0.0'
     defaultConfig {
         applicationId = "cf.playhi.freezeyou"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 33
-        versionCode = 155
-        versionName = '12.0.155-nightly-20260809'
+        versionCode = 156
+        versionName = '12.0.156-nightly-20261127'
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // On some CI runners (e.g. GitHub ubuntu-latest), AGP's default debug keystore
@@ -87,6 +88,9 @@ android {
     lint {
         abortOnError = false
     }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -102,6 +106,10 @@ dependencies {
     implementation "androidx.activity:activity-ktx:$activity_version"
 
     implementation "androidx.annotation:annotation:1.10.0"
+
+    def appfunctions_version = "1.0.0"
+    implementation "androidx.appfunctions:appfunctions:$appfunctions_version"
+    ksp "androidx.appfunctions:appfunctions-compiler:$appfunctions_version"
 
     def appcompat_version = "1.7.1"
     implementation "androidx.appcompat:appcompat:$appcompat_version"

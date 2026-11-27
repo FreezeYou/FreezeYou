@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.provider.Settings
 import cf.playhi.freezeyou.R
+import cf.playhi.freezeyou.appfunctions.AppFunctionsStateManager
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_LEGACY_AUTO
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_DPM
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_PROFILE_OWNER
@@ -65,6 +66,10 @@ object SettingsUtils {
                 } else {
                     context.stopService(Intent(context, ScreenLockOneKeyFreezeService::class.java))
                 }
+            }
+            enableAppFunctions,
+            enableAuthentication -> {
+                AppFunctionsStateManager.syncEnabledStateAsync(context)
             }
             freezeOnceQuit,
             avoidFreezeForegroundApplications,

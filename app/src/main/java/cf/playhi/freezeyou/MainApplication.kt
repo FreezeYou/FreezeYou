@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.NonNull
 import androidx.preference.PreferenceManager
+import cf.playhi.freezeyou.appfunctions.AppFunctionsStateManager
 import cf.playhi.freezeyou.service.ScreenLockOneKeyFreezeService
 import cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageBooleanKeys
 import cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageBooleanKeys.*
@@ -53,6 +54,7 @@ class MainApplication : Application() {
         }
         checkAndEnableShizukuMultiProcessSupport(this)
         checkAndStartScreenLockOneKeyFreezeService()
+        AppFunctionsStateManager.syncEnabledStateAsync(this)
     }
 
     private fun migrateOneKeyConfig() {

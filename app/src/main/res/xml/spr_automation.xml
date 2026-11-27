@@ -37,6 +37,21 @@
         app:singleLineTitle="false"
         app:summary="@string/suggestUseTasksInstead"
         app:title="@string/freezeOnceQuit" />
+    <CheckBoxPreference
+        app:defaultValue="false"
+        app:iconSpaceReserved="false"
+        app:key="enableAppFunctions"
+        app:singleLineTitle="false"
+        app:summary="@string/enableAppFunctionsSummary"
+        app:title="@string/enableAppFunctions" />
+    <CheckBoxPreference
+        app:defaultValue="false"
+        app:dependency="enableAppFunctions"
+        app:iconSpaceReserved="false"
+        app:key="allowAppFunctionsFreezeSystemApps"
+        app:singleLineTitle="false"
+        app:summary="@string/allowAppFunctionsFreezeSystemAppsSummary"
+        app:title="@string/allowAppFunctionsFreezeSystemApps" />
     <Preference
         app:iconSpaceReserved="false"
         app:key="deleteAllScheduledTasks"

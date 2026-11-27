@@ -42,6 +42,18 @@ enum class DefaultMultiProcessMMKVStorageBooleanKeys : AbstractMMKVKey<Boolean> 
         override fun category(): Int = CATEGORY_SETTINGS or CATEGORY_SETTINGS_AUTOMATION
     },
 
+    enableAppFunctions {
+        override fun defaultValue(): Boolean = false
+        override fun titleTextStringId(): Int = R.string.enableAppFunctions
+        override fun category(): Int = CATEGORY_SETTINGS or CATEGORY_SETTINGS_AUTOMATION
+    },
+
+    allowAppFunctionsFreezeSystemApps {
+        override fun defaultValue(): Boolean = false
+        override fun titleTextStringId(): Int = R.string.allowAppFunctionsFreezeSystemApps
+        override fun category(): Int = CATEGORY_SETTINGS or CATEGORY_SETTINGS_AUTOMATION
+    },
+
     useForegroundService {
         override fun defaultValue(): Boolean = false
         override fun titleTextStringId(): Int = R.string.useForegroundService
