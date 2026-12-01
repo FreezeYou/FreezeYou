@@ -12,7 +12,7 @@ android {
 
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 1
         }
     }
     buildToolsVersion = '37.0.0'
@@ -71,8 +71,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 
     buildFeatures {
@@ -95,7 +95,7 @@ android {
 
 dependencies {
     implementation fileTree(include: ['*.aar'], dir: 'libs') // Contains Tray
-    implementation 'com.tencent:mmkv:2.4.1'
+    implementation 'com.tencent:mmkv:2.4.3'
     implementation 'com.getkeepsafe.relinker:relinker:1.4.5'
 
     def activity_version = "1.13.0"
@@ -105,29 +105,29 @@ dependencies {
     // Kotlin
     implementation "androidx.activity:activity-ktx:$activity_version"
 
-    implementation "androidx.annotation:annotation:1.10.0"
+    implementation "androidx.annotation:annotation:1.11.0"
 
     def appfunctions_version = "1.0.0"
     implementation "androidx.appfunctions:appfunctions:$appfunctions_version"
     ksp "androidx.appfunctions:appfunctions-compiler:$appfunctions_version"
 
-    def appcompat_version = "1.7.1"
+    def appcompat_version = "1.8.0"
     implementation "androidx.appcompat:appcompat:$appcompat_version"
     // For loading and tinting drawables on older versions of the platform
     implementation "androidx.appcompat:appcompat-resources:$appcompat_version"
 
-    implementation "androidx.biometric:biometric:1.4.0-alpha07"
+    implementation "androidx.biometric:biometric:1.4.0-rc01"
 
-    def core_version = "1.19.0"
+    def core_version = "1.19.1"
     implementation "androidx.core:core:$core_version"
     implementation "androidx.core:core-ktx:$core_version"
 
-    def fragment_version = "1.8.9"
+    def fragment_version = "1.9.1"
     implementation "androidx.fragment:fragment:$fragment_version"
     debugImplementation "androidx.fragment:fragment-testing:$fragment_version"
 
-    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.11.0'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0'
+    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.11.1'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1'
 
     implementation "androidx.preference:preference:1.2.1"
 
@@ -139,7 +139,7 @@ dependencies {
 
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 
-    def composeBom = platform('androidx.compose:compose-bom:2026.06.01')
+    def composeBom = platform('androidx.compose:compose-bom:2026.11.01')
     implementation composeBom
     implementation 'androidx.activity:activity-compose:1.13.0'
     implementation 'androidx.compose.ui:ui'

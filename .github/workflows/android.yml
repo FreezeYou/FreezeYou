@@ -9,7 +9,7 @@ permissions:
 
 env:
   # Keep these in sync with compileSdk and buildToolsVersion in app/build.gradle.
-  ANDROID_SDK_PLATFORM: android-37.0
+  ANDROID_SDK_PLATFORM: android-37.1
   ANDROID_BUILD_TOOLS: '37.0.0'
 
 jobs:
