@@ -1,5 +1,6 @@
 package cf.playhi.freezeyou
-
+import com.rosan.dhizuku.api.Dhizuku
+import com.rosan.dhizuku.api.DhizukuRequestPermissionListener
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.DialogInterface
@@ -127,6 +128,7 @@ class Main : FreezeYouBaseActivity() {
             .findFragmentByTag(MAIN_LIST_FRAGMENT_TAG) as? MainActivityAppListFragment
         installSearchBar()
         setContent { FreezeYouTheme { MainScreen() } }
+        window.decorView.post { initializeDhizuku() }
         try {
             manageCrashLog()
         } catch (e: Exception) {
@@ -134,12 +136,75 @@ class Main : FreezeYouBaseActivity() {
             checkIfNeedAskFirstTimeSetupAndShowDialog()
         }
     }
+private fun initializeDhizuku() {
+    val initialized = try {
+        Dhizuku.init(applicationContext)
+    } catch (e: Exception) {
+        false
+    }
 
+    if (!initialized || !Dhizuku.isAvailable()) {
+        Toast.makeText(
+            this,
+            "Dhizuku available nahi hai. Purana tareeka jaari rahega.",
+            Toast.LENGTH_LONG
+        ).show()
+        return
+    }
+
+    val permissionGranted = try {
+        Dhizuku.isPermissionGranted()
+    } catch (e: Exception) {
+        false
+    }
+
+    if (permissionGranted) {
+        return
+    }
+
+    AlertDialog.Builder(this)
+        .setTitle("Dhizuku permission")
+        .setMessage("Apps freeze/unfreeze karne ke liye Dhizuku permission chahiye. Permission screen kholni hai?")
+        .setNegativeButton("Abhi nahi", null)
+        .setPositiveButton("Aage badhein") { _, _ ->
+            try {
+                Dhizuku.requestPermission(
+                    object : DhizukuRequestPermissionListener() {
+                        override fun onRequestPermission(grantResult: Int) {
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+
+                                val message =
+                                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                                        "Dhizuku permission mil gayi."
+                                    } else {
+                                        "Dhizuku permission nahi mili. Purana tareeka jaari rahega."
+                                    }
+
+                                Toast.makeText(
+                                    this@Main,
+                                    message,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                )
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this,
+                    "Dhizuku permission screen nahi khul saki. Purana tareeka jaari rahega.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        .show()
+}
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(STATE_SEARCH_QUERY, searchQuery)
         super.onSaveInstanceState(outState)
     }
-
+}
     override fun onResume() {
         super.onResume()
         if (!shortcutsCompleted && shortcutsCount > 0) {
