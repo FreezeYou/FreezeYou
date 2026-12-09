@@ -16,6 +16,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Create debug keystore
+        run: |
+          keytool -genkeypair -keystore "$HOME/ci-debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "CI_DEBUG_KEYSTORE=$HOME/ci-debug.keystore" >> "$GITHUB_ENV"
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 
