@@ -18,7 +18,7 @@ android {
     buildToolsVersion = '37.0.0'
     defaultConfig {
         applicationId = "cf.playhi.freezeyou"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 33
         versionCode = 156
         versionName = '12.0.156-nightly-20261127'
@@ -136,7 +136,7 @@ dependencies {
     def shizuku_version = '13.1.5'
     implementation "dev.rikka.shizuku:api:$shizuku_version"
     implementation "dev.rikka.shizuku:provider:$shizuku_version"
-
+    implementation 'io.github.iamr0s:Dhizuku-API:2.6.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 
     def composeBom = platform('androidx.compose:compose-bom:2026.12.00')

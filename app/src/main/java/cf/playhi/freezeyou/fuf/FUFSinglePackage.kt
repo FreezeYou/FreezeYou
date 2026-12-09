@@ -1,18 +1,22 @@
 package cf.playhi.freezeyou.fuf
 
 import android.annotation.SuppressLint
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.IBinder
+import android.os.IInterface
 import android.system.Os
 import cf.playhi.freezeyou.DeviceAdminReceiver
 import cf.playhi.freezeyou.utils.DevicePolicyManagerUtils
 import cf.playhi.freezeyou.utils.FUFUtils.checkMRootFrozen
 import cf.playhi.freezeyou.utils.FUFUtils.isSystemApp
 import cf.playhi.freezeyou.utils.ProcessUtils.fAURoot
+import com.rosan.dhizuku.api.Dhizuku
 import rikka.shizuku.ShizukuBinderWrapper
 import rikka.shizuku.ShizukuProvider
 import rikka.shizuku.SystemServiceHelper
+import java.lang.reflect.Field
 import java.lang.reflect.InvocationTargetException
 
 open class FUFSinglePackage(
@@ -74,6 +78,17 @@ open class FUFSinglePackage(
 
     private fun pureExecuteAPIDPMAction(): Int {
 
+        // Dhizuku ready ho to pehle wahi chalega.
+        // Fail ho aur app khud Device Owner ho to neeche purana tareeka chalega.
+        if (isDhizukuReady()) {
+            val dhizukuResult = pureExecuteAPIDhizukuAction()
+            if (dhizukuResult == ERROR_NO_ERROR_SUCCESS ||
+                !DevicePolicyManagerUtils.isDeviceOwner(context)
+            ) {
+                return dhizukuResult
+            }
+        }
+
         if (!DevicePolicyManagerUtils.isDeviceOwner(context)) return ERROR_NOT_DEVICE_POLICY_MANAGER
 
         val hidden = actionMode == ACTION_MODE_FREEZE
@@ -95,6 +110,57 @@ open class FUFSinglePackage(
             ERROR_DPM_EXECUTE_FAILED_FROM_SYSTEM
         }
 
+    }
+
+    private fun isDhizukuReady(): Boolean {
+        return try {
+            Dhizuku.init(context.applicationContext) && Dhizuku.isPermissionGranted()
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun pureExecuteAPIDhizukuAction(): Int {
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+            ?: return ERROR_NOT_DEVICE_POLICY_MANAGER
+        var field: Field? = null
+        var oldService: Any? = null
+        try {
+            val owner = Dhizuku.getOwnerComponent()
+            field = DevicePolicyManager::class.java.getDeclaredField("mService")
+            field.isAccessible = true
+            oldService = field.get(dpm)
+
+            val oldBinder = (oldService as IInterface).asBinder()
+            val newBinder = Dhizuku.binderWrapper(oldBinder)
+            val newService = Class.forName("android.app.admin.IDevicePolicyManager\$Stub")
+                .getMethod("asInterface", IBinder::class.java)
+                .invoke(null, newBinder)
+            field.set(dpm, newService)
+
+            val hidden = actionMode == ACTION_MODE_FREEZE
+            if (!hidden && !dpm.isApplicationHidden(owner, singlePackageName)) {
+                return ERROR_NO_ERROR_SUCCESS
+            }
+            return if (dpm.setApplicationHidden(owner, singlePackageName, hidden)) {
+                ERROR_NO_ERROR_SUCCESS
+            } else {
+                ERROR_DPM_EXECUTE_FAILED_FROM_SYSTEM
+            }
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+            return ERROR_INSUFFICIENT_PERMISSION
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return ERROR_OTHER
+        } finally {
+            // DPM ko wapas purani halat me rakhte hain
+            try {
+                if (field != null && oldService != null) field.set(dpm, oldService)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun pureExecuteAPIRootAction(): Int {
