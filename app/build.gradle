@@ -18,7 +18,7 @@ android {
     buildToolsVersion = '37.0.0'
     defaultConfig {
         applicationId = "cf.playhi.freezeyou"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 33
         versionCode = 156
         versionName = '12.0.156-nightly-20261127'
