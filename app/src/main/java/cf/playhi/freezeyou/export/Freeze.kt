@@ -68,7 +68,7 @@ class Freeze : ContentProvider() {
                     bundle.putInt("result", 998)
                 } else {
                     if (DevicePolicyManagerUtils.isDeviceOwner(context)) {
-                        if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                        if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                             bundle.putInt("result", 999)
                         } else {
                             if (FUFUtils.processMRootAction(
@@ -105,7 +105,7 @@ class Freeze : ContentProvider() {
                 if (ApplicationInfoUtils.getApplicationInfoFromPkgName(pkgName, context) == null) {
                     bundle.putInt("result", 998)
                 } else {
-                    if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                    if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                         bundle.putInt("result", 999)
                     } else {
                         if (FUFUtils.processMRootAction(

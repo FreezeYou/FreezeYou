@@ -340,6 +340,9 @@
     <string name="wechatMp_colon">WeChat Resmi Hesap: %1$s </string>
     <string name="tryToAvoidUpdateWhenUsing">Kullanırken güncellemeden kaçınmaya çalışın</string>
     <string name="selectFUFMode">Dondurma ve çözme modunu seçin</string>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku yüklü değil veya etkinleştirilmemiş</string>
+    <string name="dhizukuPermissionNotGranted">Dhizuku izni verilmedi</string>
+    <string name="dhizukuHideUnhideFailed">Uygulama Dhizuku ile gizlenemedi veya gösterilemedi</string>
     <string name="enable_Root_unhide">Çöz - ROOT(Göster)</string>
     <string name="disable_Root_hide">Dondur - ROOT(Gizle)</string>
     <string name="enable_Root_enable">Çöz - ROOT(Etkinleştir)</string>
@@ -454,6 +457,7 @@
         <item>Shizuku (Disable Mode)</item>
         <item>Shizuku (Disable_User Mode)</item>
         <item>Shizuku (Disable_Until_Used Mode)</item>
+        <item>Dhizuku (Gizleme Modu)</item>
     </string-array>
     <string-array name="themeOfAutoSwitchDarkModeEntries">
         <item>Default</item>

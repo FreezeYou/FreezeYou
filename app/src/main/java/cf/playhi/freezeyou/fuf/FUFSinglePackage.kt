@@ -7,7 +7,8 @@ import android.os.IBinder
 import android.system.Os
 import cf.playhi.freezeyou.DeviceAdminReceiver
 import cf.playhi.freezeyou.utils.DevicePolicyManagerUtils
-import cf.playhi.freezeyou.utils.FUFUtils.checkMRootFrozen
+import cf.playhi.freezeyou.utils.DhizukuDevicePolicy
+import cf.playhi.freezeyou.utils.FUFUtils.checkOwnDevicePolicyHidden
 import cf.playhi.freezeyou.utils.FUFUtils.isSystemApp
 import cf.playhi.freezeyou.utils.ProcessUtils.fAURoot
 import rikka.shizuku.ShizukuBinderWrapper
@@ -51,6 +52,8 @@ open class FUFSinglePackage(
             API_FREEZEYOU_SHIZUKU_SYSTEM_APP_ENABLE_DISABLE_UNTIL_USED,
             API_FREEZEYOU_SHIZUKU_SYSTEM_APP_ENABLE_DISABLE_USER ->
                 pureExecuteAPIShizukuAction()
+            API_FREEZEYOU_DHIZUKU_HIDE ->
+                pureExecuteAPIDhizukuAction()
             else ->
                 ERROR_NO_SUCH_API_MODE
         }
@@ -64,7 +67,7 @@ open class FUFSinglePackage(
                 pureExecuteAPIRootAction()
             }
         } else {
-            if (checkMRootFrozen(context, singlePackageName)) {
+            if (checkOwnDevicePolicyHidden(context, singlePackageName)) {
                 pureExecuteAPIDPMAction()
             } else {
                 pureExecuteAPIRootAction()
@@ -261,6 +264,32 @@ open class FUFSinglePackage(
         return ERROR_OTHER
     }
 
+    private fun pureExecuteAPIDhizukuAction(): Int {
+        when (DhizukuDevicePolicy.status(context, refresh = true)) {
+            DhizukuDevicePolicy.Status.NOT_AVAILABLE ->
+                return ERROR_DHIZUKU_NOT_AVAILABLE
+            DhizukuDevicePolicy.Status.PERMISSION_REQUIRED -> {
+                DhizukuDevicePolicy.requestPermission(context)
+                return ERROR_DHIZUKU_PERMISSION_NOT_GRANTED
+            }
+            DhizukuDevicePolicy.Status.READY -> Unit
+        }
+
+        val hidden = actionMode == ACTION_MODE_FREEZE
+        return try {
+            if (!hidden && !DhizukuDevicePolicy.isApplicationHidden(singlePackageName)) {
+                ERROR_NO_ERROR_SUCCESS
+            } else if (DhizukuDevicePolicy.setApplicationHidden(singlePackageName, hidden)) {
+                ERROR_NO_ERROR_SUCCESS
+            } else {
+                ERROR_DHIZUKU_EXECUTE_FAILED
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            ERROR_DHIZUKU_EXECUTE_FAILED
+        }
+    }
+
     companion object {
         const val ACTION_MODE_FREEZE = 0
         const val ACTION_MODE_UNFREEZE = 1
@@ -282,6 +311,9 @@ open class FUFSinglePackage(
         const val ERROR_NO_SUFFICIENT_PERMISSION_TO_START_THIS_ACTIVITY = -14
         const val ERROR_CANNOT_FIND_THE_LAUNCH_INTENT_OR_UNFREEZE_FAILED = -15
         const val ERROR_INSUFFICIENT_PERMISSION = -16
+        const val ERROR_DHIZUKU_NOT_AVAILABLE = -17
+        const val ERROR_DHIZUKU_PERMISSION_NOT_GRANTED = -18
+        const val ERROR_DHIZUKU_EXECUTE_FAILED = -19
 
         /**
          * 使用 FreezeYou 的 自动（免ROOT(DPM)/ROOT(DISABLE)） 模式
@@ -342,6 +374,13 @@ open class FUFSinglePackage(
          * 使用 FreezeYou 的借助 Shizuku 的 System App (DISABLE) 模式
          */
         const val API_FREEZEYOU_SHIZUKU_SYSTEM_APP_ENABLE_DISABLE = 10
+
+        /**
+         * 使用 FreezeYou 的借助 Dhizuku 的 Hide 模式。
+         *
+         * 仅在用户选择该模式时调用。免 ROOT(DPM) 与遗留自动模式不会改走 Dhizuku。
+         */
+        const val API_FREEZEYOU_DHIZUKU_HIDE = 11
 
     }
 }

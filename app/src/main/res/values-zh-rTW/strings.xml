@@ -373,6 +373,9 @@
     <string name="gotoStore">前往應用市場</string>
     <string name="getBackupData">獲得備份檔案</string>
     <string name="shizukuVersionIsTooLow">使用的 Shizuku 版本太舊</string>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku 尚未安裝或未啟用</string>
+    <string name="dhizukuPermissionNotGranted">未授予 Dhizuku 權限</string>
+    <string name="dhizukuHideUnhideFailed">透過 Dhizuku 隱藏或取消隱藏應用程式失敗</string>
     <string-array name="launchModeSelection">
         <item>顯示全部</item>
         <item>僅已凍結</item>
@@ -444,6 +447,7 @@
         <item>Shizuku (Disable Mode)</item>
         <item>Shizuku (Disable_User Mode)</item>
         <item>Shizuku (Disable_Until_Used Mode)</item>
+        <item>Dhizuku (Hide模式)</item>
     </string-array>
     <string-array name="themeOfAutoSwitchDarkModeEntries">
         <item>預設</item>

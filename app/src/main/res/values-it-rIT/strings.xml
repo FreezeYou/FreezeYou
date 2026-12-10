@@ -1,2 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku non è installato o non è attivato</string>
+    <string name="dhizukuPermissionNotGranted">Autorizzazione Dhizuku non concessa</string>
+    <string name="dhizukuHideUnhideFailed">Impossibile nascondere o mostrare l\'applicazione tramite Dhizuku</string>
+</resources>

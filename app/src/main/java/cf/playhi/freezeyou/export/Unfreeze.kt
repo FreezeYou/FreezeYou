@@ -68,7 +68,7 @@ class Unfreeze : ContentProvider() {
                 if (ApplicationInfoUtils.getApplicationInfoFromPkgName(pkgName, context) == null) {
                     bundle.putInt("result", 998)
                 } else {
-                    if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                    if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                         if (FUFUtils.processMRootAction(
                                 context, pkgName, null,
                                 null, hidden = false, askRun = false,
@@ -102,7 +102,7 @@ class Unfreeze : ContentProvider() {
                 if (ApplicationInfoUtils.getApplicationInfoFromPkgName(pkgName, context) == null) {
                     bundle.putInt("result", 998)
                 } else {
-                    if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                    if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                         if (FUFUtils.processMRootAction(
                                 context, pkgName, null,
                                 null, hidden = false, askRun = false,

@@ -391,6 +391,9 @@
     <string name="operationOnFreezeYouIsNotAllowed">Operation on FreezeYou is not allowed</string>
     <string name="shizukuVersionIsTooLow">Shizuku version is too low</string>
     <string name="shizukuIsNotInstalledOrOtherExceptions">Shizuku is not installed or other exceptions</string>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku is not installed or not activated</string>
+    <string name="dhizukuPermissionNotGranted">Dhizuku permission is not granted</string>
+    <string name="dhizukuHideUnhideFailed">Failed to hide or unhide the application through Dhizuku</string>
     <string name="includeFUFActivityInRecents">Include freeze and unfreeze activity in recents</string>
     <string name="playFUFAnimations">Play freeze and unfreeze animations</string>
     <string name="sFreezeOnceQuit" translatable="false">New_FreezeOnceQuit</string>
@@ -548,6 +551,7 @@
         <item>Shizuku (Disable Mode)</item>
         <item>Shizuku (Disable_User Mode)</item>
         <item>Shizuku (Disable_Until_Used Mode)</item>
+        <item>Dhizuku (Hide Mode)</item>
     </string-array>
     <string-array name="selectFUFModeSelectionValues" translatable="false">
         <item>1</item>
@@ -561,6 +565,7 @@
         <item>10</item>
         <item>9</item>
         <item>8</item>
+        <item>11</item>
     </string-array>
     <string-array name="themeOfAutoSwitchDarkModeEntries">
         <item>Default</item>

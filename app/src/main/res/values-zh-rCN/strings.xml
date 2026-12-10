@@ -391,6 +391,9 @@
     <string name="operationOnFreezeYouIsNotAllowed">不允许对自冻执行此操作</string>
     <string name="shizukuVersionIsTooLow">Shizuku 的版本过低</string>
     <string name="shizukuIsNotInstalledOrOtherExceptions">Shizuku 尚未安装或其他异常</string>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku 尚未安装或未激活</string>
+    <string name="dhizukuPermissionNotGranted">未授予 Dhizuku 权限</string>
+    <string name="dhizukuHideUnhideFailed">通过 Dhizuku 隐藏或取消隐藏应用失败</string>
     <string name="includeFUFActivityInRecents">在最近任务中包括冻结与解冻活动</string>
     <string name="playFUFAnimations">播放冻结与解冻动画</string>
     <string-array name="launchModeSelection">
@@ -464,6 +467,7 @@
         <item>Shizuku (Disable模式)</item>
         <item>Shizuku (Disable_User模式)</item>
         <item>Shizuku (Disable_Until_Used模式)</item>
+        <item>Dhizuku (Hide模式)</item>
     </string-array>
     <string-array name="themeOfAutoSwitchDarkModeEntries">
         <item>默认</item>

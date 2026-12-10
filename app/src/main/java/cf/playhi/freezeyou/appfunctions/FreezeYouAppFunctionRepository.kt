@@ -23,6 +23,7 @@ import cf.playhi.freezeyou.utils.ApplicationInfoUtils
 import cf.playhi.freezeyou.utils.ApplicationLabelUtils
 import cf.playhi.freezeyou.utils.AuthenticationUtils
 import cf.playhi.freezeyou.utils.DevicePolicyManagerUtils
+import cf.playhi.freezeyou.utils.DhizukuDevicePolicy
 import cf.playhi.freezeyou.utils.FUFUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -478,6 +479,21 @@ internal class FreezeYouAppFunctionRepository(
                     AppFunctionErrorKind.UNKNOWN,
                     "System rejected the $action request for '$packageName'."
                 )
+            FUFSinglePackage.ERROR_DHIZUKU_NOT_AVAILABLE ->
+                throw errorFactory(
+                    AppFunctionErrorKind.PERMISSION_REQUIRED,
+                    "Dhizuku is not installed or not activated."
+                )
+            FUFSinglePackage.ERROR_DHIZUKU_PERMISSION_NOT_GRANTED ->
+                throw errorFactory(
+                    AppFunctionErrorKind.PERMISSION_REQUIRED,
+                    "Dhizuku permission is not granted."
+                )
+            FUFSinglePackage.ERROR_DHIZUKU_EXECUTE_FAILED ->
+                throw errorFactory(
+                    AppFunctionErrorKind.UNKNOWN,
+                    "Dhizuku failed to hide or unhide '$packageName'."
+                )
             FUFSinglePackage.ERROR_CANNOT_FIND_THE_LAUNCH_INTENT_OR_UNFREEZE_FAILED ->
                 throw errorFactory(AppFunctionErrorKind.UNKNOWN, "Failed to $action or launch '$packageName'.")
             else ->
@@ -595,6 +611,8 @@ internal class AndroidFreezeYouAppFunctionGateway(
                 buildShizukuStatus("MODE_SHIZUKU_DISABLE_USER")
             FUFSinglePackage.API_FREEZEYOU_SHIZUKU_SYSTEM_APP_ENABLE_DISABLE_UNTIL_USED ->
                 buildShizukuStatus("MODE_SHIZUKU_DISABLE_UNTIL_USED")
+            FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE ->
+                buildDhizukuStatus()
             @Suppress("DEPRECATION")
             FUFSinglePackage.API_FREEZEYOU_LEGACY_AUTO -> {
                 val ready = DevicePolicyManagerUtils.isDeviceOwner(context) || FUFUtils.checkRootPermission()
@@ -610,6 +628,25 @@ internal class AndroidFreezeYouAppFunctionGateway(
                 detail = "Unknown FreezeYou execution mode ($modeId)."
             )
         }
+    }
+
+    private fun buildDhizukuStatus(): FreezeModeStatus {
+        val access = try {
+            DhizukuDevicePolicy.status(context, refresh = true)
+        } catch (_: Exception) {
+            DhizukuDevicePolicy.Status.NOT_AVAILABLE
+        }
+        val ready = access == DhizukuDevicePolicy.Status.READY
+        val detail = when (access) {
+            DhizukuDevicePolicy.Status.READY -> "Dhizuku hide mode is ready."
+            DhizukuDevicePolicy.Status.PERMISSION_REQUIRED -> "Dhizuku permission is not granted."
+            DhizukuDevicePolicy.Status.NOT_AVAILABLE -> "Dhizuku is not installed or not activated."
+        }
+        return FreezeModeStatus(
+            mode = FUFMode.MODE_DHIZUKU_HIDE,
+            isReady = ready,
+            detail = detail
+        )
     }
 
     private fun buildShizukuStatus(modeName: String): FreezeModeStatus {

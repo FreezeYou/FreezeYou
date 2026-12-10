@@ -389,6 +389,9 @@
     <string name="operationOnFreezeYouIsNotAllowed">Операція у FreezeYou не дозволена</string>
     <string name="shizukuVersionIsTooLow">Версія Shizuku застаріла</string>
     <string name="shizukuIsNotInstalledOrOtherExceptions">Shizuku не встановлено або інші винятки</string>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku не встановлено або не активовано</string>
+    <string name="dhizukuPermissionNotGranted">Дозвіл Dhizuku не надано</string>
+    <string name="dhizukuHideUnhideFailed">Не вдалося сховати або показати застосунок через Dhizuku</string>
     <string name="includeFUFActivityInRecents">Включати заморозка та розморозка в меню Нещодавні</string>
     <string name="playFUFAnimations">Увімкнути анімацію заморозки та розморозки</string>
     <string-array name="launchModeSelection">
@@ -462,6 +465,7 @@
         <item>Shizuku (режим відключення)</item>
         <item>Shizuku (режим Disable_User)</item>
         <item>Shizuku (режим Disable_Until_Used)</item>
+        <item>Dhizuku (режим приховування)</item>
     </string-array>
     <string-array name="themeOfAutoSwitchDarkModeEntries">
         <item>За замовчуванням</item>

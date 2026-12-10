@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import cf.playhi.freezeyou.export.FUFMode.MODE_DHIZUKU_HIDE
 import cf.playhi.freezeyou.export.FUFMode.MODE_DPM
 import cf.playhi.freezeyou.export.FUFMode.MODE_LEGACY_AUTO
 import cf.playhi.freezeyou.export.FUFMode.MODE_PROFILE_OWNER
@@ -16,6 +17,7 @@ import cf.playhi.freezeyou.export.FUFMode.MODE_SYSTEM_APP_ENABLE_DISABLE
 import cf.playhi.freezeyou.export.FUFMode.MODE_SYSTEM_APP_ENABLE_DISABLE_UNTIL_USED
 import cf.playhi.freezeyou.export.FUFMode.MODE_SYSTEM_APP_ENABLE_DISABLE_USER
 import cf.playhi.freezeyou.export.FUFMode.MODE_UNKNOWN
+import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_DHIZUKU_HIDE
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_LEGACY_AUTO
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_DPM
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_PROFILE_OWNER
@@ -109,6 +111,10 @@ class Query : ContentProvider() {
                     API_FREEZEYOU_MROOT_PROFILE_OWNER -> bundle.putString(
                         "currentMode",
                         MODE_PROFILE_OWNER
+                    )
+                    API_FREEZEYOU_DHIZUKU_HIDE -> bundle.putString(
+                        "currentMode",
+                        MODE_DHIZUKU_HIDE
                     )
                     else -> bundle.putString("currentMode", MODE_UNKNOWN)
                 }

@@ -16,7 +16,7 @@ import cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageBooleanKeys
 import cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageStringKeys.selectFUFMode
 import cf.playhi.freezeyou.utils.DevicePolicyManagerUtils.isDeviceOwner
 import cf.playhi.freezeyou.utils.FUFUtils
-import cf.playhi.freezeyou.utils.FUFUtils.checkMRootFrozen
+import cf.playhi.freezeyou.utils.FUFUtils.checkOwnDevicePolicyHidden
 import cf.playhi.freezeyou.utils.FUFUtils.oneKeyAction
 import cf.playhi.freezeyou.utils.FUFUtils.processAction
 import cf.playhi.freezeyou.utils.FUFUtils.processMRootAction
@@ -51,7 +51,7 @@ class FUFService : FreezeYouBaseService() {
                         )
                     }
                 } else {
-                    if (checkMRootFrozen(context, pkgName)) {
+                    if (checkOwnDevicePolicyHidden(context, pkgName)) {
                         processMRootAction(
                             context, pkgName, target, tasks, false,
                             askRun, runImmediately, null, false,

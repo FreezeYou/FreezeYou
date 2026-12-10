@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 import cf.playhi.freezeyou.DeviceAdminReceiver
 import cf.playhi.freezeyou.MainApplication
 import cf.playhi.freezeyou.MyNotificationListenerService
@@ -357,7 +358,7 @@ object FUFUtils {
                         if ("cf.playhi.freezeyou" != aPkgName &&
                             apiMode != FUFSinglePackage.API_FREEZEYOU_LEGACY_AUTO &&
                             apiMode != FUFSinglePackage.API_FREEZEYOU_MROOT_DPM ||
-                            !freeze || !checkMRootFrozen(context, aPkgName)
+                            !freeze || !checkOwnDevicePolicyHidden(context, aPkgName)
                         ) {
                             if (!processAction(context, aPkgName, apiMode, !freeze, false)) {
                                 ToastUtils.showToast(
@@ -487,8 +488,13 @@ object FUFUtils {
         checkAndDoActivityFinish(activity, finish)
     }
 
+    /**
+     * True only when FreezeYou itself, as device owner or profile owner, has hidden [pkgName].
+     * Legacy auto mode and the explicit DPM actions use this so they do not treat a Dhizuku
+     * hide as their own and do not start calling Dhizuku.
+     */
     @JvmStatic
-    fun checkMRootFrozen(context: Context, pkgName: String): Boolean {
+    fun checkOwnDevicePolicyHidden(context: Context, pkgName: String): Boolean {
         return try {
             ((DevicePolicyManagerUtils.isDeviceOwner(context) || DevicePolicyManagerUtils.isProfileOwner(context))
                     && DevicePolicyManagerUtils.getDevicePolicyManager(context)
@@ -496,6 +502,25 @@ object FUFUtils {
         } catch (e: Exception) {
             false
         }
+    }
+
+    /**
+     * Own device-policy hide, or a hide made with Dhizuku when that query is allowed.
+     * [dhizukuHidden] is null when Dhizuku is not installed, not the owner, or not permitted.
+     */
+    internal fun combineMRootFrozen(ownDevicePolicyHidden: Boolean, dhizukuHidden: Boolean?): Boolean {
+        return ownDevicePolicyHidden || dhizukuHidden == true
+    }
+
+    @JvmStatic
+    fun checkMRootFrozen(context: Context, pkgName: String): Boolean {
+        val ownHidden = checkOwnDevicePolicyHidden(context, pkgName)
+        val dhizukuHidden = try {
+            DhizukuDevicePolicy.peekHidden(context, pkgName)
+        } catch (e: Exception) {
+            null
+        }
+        return combineMRootFrozen(ownHidden, dhizukuHidden)
     }
 
     @JvmStatic
@@ -605,6 +630,48 @@ object FUFUtils {
         return context.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == ApplicationInfo.FLAG_SYSTEM
     }
 
+    @StringRes
+    internal fun fufResultMessageRes(resultCode: Int): Int {
+        return when (resultCode) {
+            FUFSinglePackage.ERROR_DHIZUKU_NOT_AVAILABLE ->
+                R.string.dhizukuNotInstalledOrNotActivated
+            FUFSinglePackage.ERROR_DHIZUKU_PERMISSION_NOT_GRANTED ->
+                R.string.dhizukuPermissionNotGranted
+            FUFSinglePackage.ERROR_DHIZUKU_EXECUTE_FAILED ->
+                R.string.dhizukuHideUnhideFailed
+            FUFSinglePackage.ERROR_SINGLE_PACKAGE_NAME_IS_BLANK ->
+                R.string.packageNameIsEmpty
+            FUFSinglePackage.ERROR_DEVICE_ANDROID_VERSION_TOO_LOW ->
+                R.string.sysVerLow
+            FUFSinglePackage.ERROR_NO_ROOT_PERMISSION ->
+                R.string.noRootPermission
+            FUFSinglePackage.ERROR_DPM_EXECUTE_FAILED_FROM_SYSTEM,
+            FUFSinglePackage.ERROR_PROFILE_OWNER_EXECUTE_FAILED_FROM_SYSTEM ->
+                R.string.executeFailedFromSystem
+            FUFSinglePackage.ERROR_NOT_DEVICE_POLICY_MANAGER ->
+                R.string.isNotDevicePolicyManager
+            FUFSinglePackage.ERROR_NOT_PROFILE_OWNER ->
+                R.string.isNotProfileOwner
+            FUFSinglePackage.ERROR_NO_SUCH_API_MODE ->
+                R.string.noSuchApiMode
+            FUFSinglePackage.ERROR_NOT_SYSTEM_APP ->
+                R.string.isNotSystemApp
+            FUFSinglePackage.ERROR_INSUFFICIENT_PERMISSION,
+            FUFSinglePackage.ERROR_NO_SUFFICIENT_PERMISSION_TO_START_THIS_ACTIVITY ->
+                R.string.insufficientPermission
+            FUFSinglePackage.ERROR_OPERATION_ON_FREEZEYOU_IS_NOT_ALLOWED ->
+                R.string.operationOnFreezeYouIsNotAllowed
+            FUFSinglePackage.ERROR_USER_SET_NOT_ALLOWED_TO_FREEZE_FOREGROUND_APPLICATION ->
+                R.string.theAppIsCurrentlyTheForegroundApp
+            FUFSinglePackage.ERROR_USER_SET_NOT_ALLOWED_TO_FREEZE_NOTIFYING_APPLICATION ->
+                R.string.theAppHasNotificationInTheNotificationBar
+            FUFSinglePackage.ERROR_CANNOT_FIND_THE_LAUNCH_INTENT_OR_UNFREEZE_FAILED ->
+                R.string.unrootedOrCannotFindTheLaunchIntent
+            else ->
+                R.string.unknownError
+        }
+    }
+
     fun preProcessFUFResultAndShowToastAndReturnIfResultBelongsSuccess(
         context: Context, resultCode: Int, showUnnecessaryToast: Boolean
     ): Boolean {
@@ -673,6 +740,14 @@ object FUFUtils {
             FUFSinglePackage.ERROR_INSUFFICIENT_PERMISSION -> {
                 showPreProcessFUFResultAndShowToastAndReturnIfResultBelongsSuccess(
                     context, context.getString(R.string.insufficientPermission)
+                )
+                false
+            }
+            FUFSinglePackage.ERROR_DHIZUKU_NOT_AVAILABLE,
+            FUFSinglePackage.ERROR_DHIZUKU_PERMISSION_NOT_GRANTED,
+            FUFSinglePackage.ERROR_DHIZUKU_EXECUTE_FAILED -> {
+                showPreProcessFUFResultAndShowToastAndReturnIfResultBelongsSuccess(
+                    context, context.getString(fufResultMessageRes(resultCode))
                 )
                 false
             }
@@ -768,6 +843,12 @@ object FUFUtils {
             FUFSinglePackage.ERROR_CANNOT_FIND_THE_LAUNCH_INTENT_OR_UNFREEZE_FAILED ->
                 getPreProcessedFUFResultToastString(
                     context, context.getString(R.string.unrootedOrCannotFindTheLaunchIntent)
+                )
+            FUFSinglePackage.ERROR_DHIZUKU_NOT_AVAILABLE,
+            FUFSinglePackage.ERROR_DHIZUKU_PERMISSION_NOT_GRANTED,
+            FUFSinglePackage.ERROR_DHIZUKU_EXECUTE_FAILED ->
+                getPreProcessedFUFResultToastString(
+                    context, context.getString(fufResultMessageRes(resultCode))
                 )
             FUFSinglePackage.ERROR_OTHER ->
                 getPreProcessedFUFResultToastString(

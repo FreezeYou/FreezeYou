@@ -10,6 +10,7 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.provider.Settings
 import cf.playhi.freezeyou.R
 import cf.playhi.freezeyou.appfunctions.AppFunctionsStateManager
+import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_DHIZUKU_HIDE
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_LEGACY_AUTO
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_DPM
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_PROFILE_OWNER
@@ -28,6 +29,7 @@ import cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageStringKeys.
 import cf.playhi.freezeyou.storage.key.DefaultSharedPreferenceStorageBooleanKeys.enableInstallPkgFunc
 import cf.playhi.freezeyou.storage.key.DefaultSharedPreferenceStorageStringKeys.mainActivityPattern
 import cf.playhi.freezeyou.storage.key.DefaultSharedPreferenceStorageStringKeys.organizationName
+import cf.playhi.freezeyou.utils.DhizukuDevicePolicy
 import cf.playhi.freezeyou.utils.FUFUtils.checkAndEnableShizukuMultiProcessSupport
 import cf.playhi.freezeyou.utils.ToastUtils.showToast
 import rikka.shizuku.Shizuku
@@ -176,6 +178,16 @@ object SettingsUtils {
                             showToast(context, R.string.shizukuIsNotInstalledOrOtherExceptions)
                         }
                     }
+                    API_FREEZEYOU_DHIZUKU_HIDE ->
+                        when (DhizukuDevicePolicy.status(context, refresh = true)) {
+                            DhizukuDevicePolicy.Status.NOT_AVAILABLE ->
+                                showToast(context, R.string.dhizukuNotInstalledOrNotActivated)
+                            DhizukuDevicePolicy.Status.PERMISSION_REQUIRED -> {
+                                showToast(context, R.string.dhizukuPermissionNotGranted)
+                                DhizukuDevicePolicy.requestPermission(context)
+                            }
+                            DhizukuDevicePolicy.Status.READY -> Unit
+                        }
                     else -> showToast(context, R.string.unknown)
                 }
             }
