@@ -220,6 +220,17 @@ class Unfreeze : ContentProvider() {
                 )
                 bundle
             }
+            FUFMode.MODE_DHIZUKU_HIDE -> {
+                bundle.putInt(
+                    "result",
+                    doApiV2Action(
+                        context, pkgName,
+                        FUFMode.apiModeForExport(method)
+                            ?: FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE
+                    )
+                )
+                bundle
+            }
             else -> {
                 bundle.putInt("result", FUFSinglePackage.ERROR_NO_SUCH_API_MODE)
                 bundle
