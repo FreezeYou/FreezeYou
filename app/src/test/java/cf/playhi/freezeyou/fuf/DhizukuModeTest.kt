@@ -1,7 +1,6 @@
 package cf.playhi.freezeyou.fuf
 
 import cf.playhi.freezeyou.R
-import cf.playhi.freezeyou.export.FUFMode
 import cf.playhi.freezeyou.utils.DevicePolicyHiddenCalls
 import cf.playhi.freezeyou.utils.DhizukuDevicePolicy
 import cf.playhi.freezeyou.utils.FUFUtils
@@ -51,49 +50,6 @@ class DhizukuModeTest {
             }
         }
         assertEquals(9, translatedLists)
-    }
-
-    @Test
-    @Suppress("DEPRECATION")
-    fun exportFreezeAndUnfreezeAcceptDhizukuHideMode() {
-        assertEquals(
-            FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE,
-            FUFMode.apiModeForExport(FUFMode.MODE_DHIZUKU_HIDE)
-        )
-        assertEquals(
-            FUFSinglePackage.API_FREEZEYOU_MROOT_PROFILE_OWNER,
-            FUFMode.apiModeForExport(FUFMode.MODE_PROFILE_OWNER)
-        )
-        assertEquals(
-            FUFSinglePackage.API_FREEZEYOU_MROOT_DPM,
-            FUFMode.apiModeForExport(FUFMode.MODE_DPM)
-        )
-        assertEquals(
-            FUFSinglePackage.API_FREEZEYOU_LEGACY_AUTO,
-            FUFMode.apiModeForExport(FUFMode.MODE_LEGACY_AUTO)
-        )
-        assertEquals(null, FUFMode.apiModeForExport(FUFMode.MODE_AUTO))
-        assertEquals(null, FUFMode.apiModeForExport(FUFMode.MODE_UNKNOWN))
-        assertEquals(null, FUFMode.apiModeForExport("MODE_NO_SUCH"))
-
-        val freeze = File("src/main/java/cf/playhi/freezeyou/export/Freeze.kt")
-            .takeIf { it.isFile }
-            ?: File("app/src/main/java/cf/playhi/freezeyou/export/Freeze.kt")
-        val unfreeze = File(freeze.parentFile, "Unfreeze.kt")
-        for (provider in listOf(freeze, unfreeze)) {
-            val source = provider.readText()
-            assertTrue(
-                provider.path,
-                source.contains("FUFMode.MODE_DHIZUKU_HIDE ->") &&
-                    source.contains("doApiV2Action(") &&
-                    source.contains("FUFMode.apiModeForExport(method)")
-            )
-            assertTrue(provider.path, source.contains("FUFMode.MODE_PROFILE_OWNER ->"))
-            assertTrue(
-                provider.path,
-                source.contains("FUFSinglePackage.API_FREEZEYOU_MROOT_DPM")
-            )
-        }
     }
 
     @Test

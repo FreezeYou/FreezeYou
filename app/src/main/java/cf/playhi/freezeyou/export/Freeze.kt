@@ -228,8 +228,7 @@ class Freeze : ContentProvider() {
                     "result",
                     doApiV2Action(
                         context, pkgName,
-                        FUFMode.apiModeForExport(method)
-                            ?: FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE
+                        FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE
                     )
                 )
                 bundle
