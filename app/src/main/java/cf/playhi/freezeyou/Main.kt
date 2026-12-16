@@ -23,27 +23,38 @@ import android.widget.*
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.ActionBar
-import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.PopupMenu
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -298,41 +309,88 @@ class Main : FreezeYouBaseActivity() {
                 Text(stringResource(R.string.no_matching_apps), Modifier.align(Alignment.Center))
             }
             if (!selectingApps) {
-                val mode = tapOptions[appListViewOnClickMode]
-                val label = if (mode == null || appListViewOnClickMode == APPListViewOnClickMode_chooseAction) {
-                    stringResource(R.string.app_actions)
-                } else {
-                    val cue = resources.getStringArray(R.array.app_tap_cues)[appListViewOnClickMode]
-                    stringResource(R.string.actions_with_mode, cue)
-                }
-                AndroidView(
-                    factory = { context ->
-                        AppCompatButton(context).apply {
-                            isAllCaps = false
-                            val palette = context.obtainStyledAttributes(intArrayOf(androidx.appcompat.R.attr.colorPrimary))
-                            val color = try { palette.getColor(0, currentTextColor) } finally { palette.recycle() }
-                            backgroundTintList = android.content.res.ColorStateList.valueOf(color)
-                            setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(color) > 0.179)
-                                android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-                            maxLines = 3
-                            maxWidth = (190 * resources.displayMetrics.density).toInt()
-                            ellipsize = android.text.TextUtils.TruncateAt.END
-                            setOnClickListener(::showMainPopupMenu)
-                            setOnLongClickListener {
-                                alpha = if (alpha == 0.2f) 1f else 0.2f
-                                true
-                            }
-                        }
-                    },
-                    update = { it.text = label },
+                MainActionsButton(
                     modifier = Modifier.align(Alignment.BottomEnd).onSizeChanged {
                         listBottomInset = it.height
                         mMainActivityAppListFragment?.setBottomInset(it.height)
-                    }.padding(horizontal = 12.dp, vertical = 6.dp)
+                    },
+                    onOpenMenu = ::showMainPopupMenu
                 )
             }
         }
     }
+
+    /**
+     * Bottom-end menu button. Uses the same floating-action-button size, inset,
+     * shape, and elevation as the scheduled-tasks add button. The container color
+     * is the theme primary, and the icon uses the 0.179 luminance cutoff from the
+     * previous text label.
+     */
+    @androidx.compose.runtime.Composable
+    private fun MainActionsButton(
+        modifier: Modifier = Modifier,
+        onOpenMenu: (View) -> Unit
+    ) {
+        val dimmed = remember { mutableStateOf(false) }
+        var menuAnchor by remember { mutableStateOf<View?>(null) }
+        val containerColor = MaterialTheme.colorScheme.primary
+        val iconColor = if (containerColor.luminance() > 0.179f) Color.Black else Color.White
+        Box(
+            modifier
+                .padding(25.dp)
+                .alpha(if (dimmed.value) 0.2f else 1f)
+        ) {
+            AndroidView(
+                factory = { context ->
+                    View(context).apply {
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                },
+                update = { menuAnchor = it },
+                modifier = Modifier.matchParentSize()
+            )
+            FloatingActionButton(
+                onClick = {
+                    dimmed.value = false
+                    menuAnchor?.let(onOpenMenu)
+                },
+                modifier = Modifier
+                    .size(55.dp)
+                    .consumeLongPress(dimmed),
+                containerColor = containerColor,
+                contentColor = iconColor
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.app_actions)
+                )
+            }
+        }
+    }
+
+    /**
+     * Long-press toggles opacity and must not also activate the button click.
+     * The initial pass runs before the floating action button's clickable, so
+     * consuming the rest of a long-press keeps that click from opening the menu.
+     */
+    private fun Modifier.consumeLongPress(dimmed: MutableState<Boolean>): Modifier =
+        pointerInput(dimmed) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val timeout = viewConfiguration.longPressTimeoutMillis
+                var fired = false
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!fired && change.uptimeMillis - down.uptimeMillis >= timeout) {
+                        fired = true
+                        dimmed.value = !dimmed.value
+                    }
+                    if (fired) change.consume()
+                    if (!change.pressed) break
+                }
+            }
+        }
 
     private fun attachMainListFragment() {
         val container = mainFragmentContainer ?: return
