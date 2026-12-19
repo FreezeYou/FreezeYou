@@ -1,20 +1,22 @@
 name: Android release
 
 on:
+  push:
+    tags:
+      - 'V[0-9]*.[0-9]*'
+      - 'v[0-9]*.[0-9]*'
+  # Keep support for releases published by a maintainer. Releases created with
+  # GITHUB_TOKEN do not trigger this workflow again.
   release:
     types: [published]
+  # Select the tag as the workflow ref so environment rules protect the source.
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag of an existing GitHub release to build
-        required: true
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-release-${{ github.event.release.tag_name || inputs.tag }}
+  group: android-release-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -22,7 +24,6 @@ defaults:
     shell: bash
 
 env:
-  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
   # Keep these in sync with compileSdk and buildToolsVersion in app/build.gradle.
   ANDROID_SDK_PLATFORM: android-37.1
   ANDROID_BUILD_TOOLS: '37.0.0'
@@ -30,6 +31,13 @@ env:
 jobs:
   build:
     name: Build unsigned APKs
+    if: >-
+      github.repository == 'FreezeYou/FreezeYou' &&
+      github.ref_type == 'tag' &&
+      (github.event_name != 'release' ||
+       (!github.event.release.immutable && !contains(github.event.release.assets.*.name, 'app-release.apk'))) &&
+      (github.event_name != 'push' ||
+       (github.event.created && !github.event.deleted && !github.event.forced))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -38,22 +46,22 @@ jobs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
 
     steps:
-      - name: Check release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Require a protected version tag
         run: |
-          git check-ref-format "refs/tags/$RELEASE_TAG"
-          immutable=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isImmutable --jq '.isImmutable')
-          if [[ "$immutable" == "true" ]]; then
-            echo "::error::This release is immutable; assets must be attached to a draft before publishing. See .github/RELEASING.md."
+          version='^[Vv][0-9]+(\.[0-9]+){1,2}(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?(\([1-9][0-9]*\))?$'
+          if [[ ! "$GITHUB_REF_NAME" =~ $version ]]; then
+            echo "::error::Expected a version tag such as V12.0(157) or v12.0.0-rc.1."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_PROTECTED" != true ]]; then
+            echo "::error::Configure a release tag ruleset before signing. See .github/RELEASING.md."
             exit 1
           fi
 
       - name: Checkout release source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Published releases use the event's commit; manual runs resolve only tags.
-          ref: ${{ github.event_name == 'release' && github.sha || format('refs/tags/{0}', inputs.tag) }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up JDK 18
@@ -124,7 +132,29 @@ jobs:
         # Use the SDK manager on the fresh runner, without restoring any build cache.
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;$ANDROID_BUILD_TOOLS"'
 
-      - name: Sign and verify release APKs
+      - name: Validate unsigned APKs before accessing secrets
+        run: |
+          build_tools="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+          code_pattern='\(([0-9]+)\)$'
+          for abi in universal arm64-v8a x86_64; do
+            apk="$RUNNER_TEMP/unsigned-apks/app-$abi-release-unsigned.apk"
+            if [[ ! -f "$apk" || ! -s "$apk" || -L "$apk" ]]; then
+              echo "::error::Missing or invalid unsigned APK for $abi."
+              exit 1
+            fi
+            "$build_tools/zipalign" -c 4 "$apk"
+            package=$("$build_tools/aapt2" dump badging "$apk" | sed -n '1p')
+            if [[ "$package" != "package: name='cf.playhi.freezeyou' "* ]]; then
+              echo "::error::Unexpected application ID for $abi."
+              exit 1
+            fi
+            if [[ "$GITHUB_REF_NAME" =~ $code_pattern ]] && [[ "$package" != *" versionCode='${BASH_REMATCH[1]}' "* ]]; then
+              echo "::error::The $abi APK versionCode differs from the tag."
+              exit 1
+            fi
+          done
+
+      - name: Sign release APKs
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -138,27 +168,17 @@ jobs:
             fi
           done
 
-          build_tools="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
-          # Require every expected APK before decoding the key. Never execute artifact contents.
-          for abi in universal arm64-v8a x86_64; do
-            unsigned_apk="$RUNNER_TEMP/unsigned-apks/app-$abi-release-unsigned.apk"
-            if [[ ! -f "$unsigned_apk" || ! -s "$unsigned_apk" || -L "$unsigned_apk" ]]; then
-              echo "::error::Missing or invalid unsigned APK: app-$abi-release-unsigned.apk"
-              exit 1
-            fi
-            "$build_tools/zipalign" -c 4 "$unsigned_apk"
-          done
-
-          keystore="$RUNNER_TEMP/freezeyou-release.keystore"
-          trap 'rm -f "$keystore"' EXIT
           umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/freezeyou.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset RELEASE_KEYSTORE_BASE64
 
           mkdir -p "$RUNNER_TEMP/release-assets"
           for abi in universal arm64-v8a x86_64; do
             unsigned_apk="$RUNNER_TEMP/unsigned-apks/app-$abi-release-unsigned.apk"
             signed_apk="$RUNNER_TEMP/release-assets/app-$abi-release.apk"
-            "$build_tools/apksigner" sign \
+            "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" sign \
               --ks "$keystore" \
               --ks-key-alias "$RELEASE_KEY_ALIAS" \
               --ks-pass env:RELEASE_STORE_PASSWORD \
@@ -166,28 +186,53 @@ jobs:
               --v4-signing-enabled false \
               --out "$signed_apk" \
               "$unsigned_apk"
-            "$build_tools/apksigner" verify --verbose --print-certs "$signed_apk"
           done
 
+      - name: Verify signatures and generate checksums
+        run: |
           cd "$RUNNER_TEMP/release-assets"
+          for abi in universal arm64-v8a x86_64; do
+            "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" verify "app-$abi-release.apk"
+          done
           # Preserve the existing download URL with an identical copy of the signed universal APK.
           cp app-universal-release.apk app-release.apk
           for apk in app-release.apk app-universal-release.apk app-arm64-v8a-release.apk app-x86_64-release.apk; do
             sha256sum "$apk" > "$apk.sha256"
           done
 
-      - name: Upload release assets
+      - name: Publish tagged release or attach assets to an existing release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release upload "$RELEASE_TAG" \
-            "$RUNNER_TEMP/release-assets/app-release.apk" \
-            "$RUNNER_TEMP/release-assets/app-release.apk.sha256" \
-            "$RUNNER_TEMP/release-assets/app-universal-release.apk" \
-            "$RUNNER_TEMP/release-assets/app-universal-release.apk.sha256" \
-            "$RUNNER_TEMP/release-assets/app-arm64-v8a-release.apk" \
-            "$RUNNER_TEMP/release-assets/app-arm64-v8a-release.apk.sha256" \
-            "$RUNNER_TEMP/release-assets/app-x86_64-release.apk" \
-            "$RUNNER_TEMP/release-assets/app-x86_64-release.apk.sha256" \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          tag="$GITHUB_REF_NAME"
+          # Resolve annotated and lightweight tags to commits, including after approval delays.
+          current=$(gh api "repos/$GH_REPO/commits/tags/$tag" --jq '.sha')
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "::error::The tag no longer points to the built commit."
+            exit 1
+          fi
+
+          cd "$RUNNER_TEMP/release-assets"
+          assets=(app{,-universal,-arm64-v8a,-x86_64}-release.apk{,.sha256})
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            # Include drafts. A failed API lookup must not be treated as an absent release.
+            existing=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+              jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag) | .id')
+            if [[ -n "$existing" ]]; then
+              echo "::notice::This tag already has a release or draft. Leaving it unchanged."
+              exit 0
+            fi
+            flags=()
+            if [[ "$tag" == *-* ]]; then
+              flags+=(--prerelease)
+            fi
+            # With file arguments gh uploads to a draft and publishes only on success.
+            gh release create "$tag" --verify-tag --generate-notes --title "$tag" \
+              "${flags[@]}" "${assets[@]}"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            # Only an explicit manual retry may replace existing files.
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release upload "$tag" "${assets[@]}"
+          fi

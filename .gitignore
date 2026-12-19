@@ -13,3 +13,11 @@
 /.idea
 .kotlin
 /.ci/
+
+# Local Android signing material
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+keystore.properties
