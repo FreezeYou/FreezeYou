@@ -169,7 +169,7 @@
     </item>
 
     <item
-        android:title="@string/create_shortcut"
+        android:title="@string/menu_create_shortcut"
         app:showAsAction="never">
         <menu>
             <item

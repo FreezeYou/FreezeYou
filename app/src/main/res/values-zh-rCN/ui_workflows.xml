@@ -4,9 +4,9 @@
     <string name="search_apps">搜索应用</string>
     <string name="app_actions">操作</string>
     <string name="actions_with_mode">操作\n%1$s</string>
-    <string name="on_tap">点按时</string>
-    <string name="on_tap_value">点按时：%1$s</string>
-    <string name="filter_apps">筛选</string>
+    <string name="on_tap">单击功能</string>
+    <string name="on_tap_value">单击功能：%1$s</string>
+    <string name="filter_apps">查看模式</string>
     <string name="app_unfrozen">未冻结</string>
     <string name="app_accessible_label">%1$s，%2$s，%3$s</string>
     <string name="restore_from_backup">从备份恢复</string>
@@ -19,11 +19,12 @@
     <string name="app_list_label">应用列表</string>
     <string name="allow_list_label">允许名单</string>
     <string name="create_shortcut">创建快捷方式</string>
+    <string name="menu_create_shortcut">快捷方式</string>
     <string name="choose_application">选择应用</string>
     <string name="change_icon">更改快捷方式图标</string>
     <string name="advanced_options">显示高级选项</string>
     <string name="hide_advanced">收起高级选项</string>
-    <string name="run_now">立即运行</string>
+    <string name="run_now">立即执行</string>
     <string name="shortcut_target">目标：%1$s</string>
     <string name="list_membership">所属列表</string>
     <string name="select_apps">选择应用以批量操作</string>

@@ -19,6 +19,7 @@
     <string name="app_list_label">App list</string>
     <string name="allow_list_label">Allowlist</string>
     <string name="create_shortcut">Create shortcut</string>
+    <string name="menu_create_shortcut">Create shortcut</string>
     <string name="choose_application">Choose application</string>
     <string name="change_icon">Change shortcut icon</string>
     <string name="advanced_options">Show advanced options</string>
