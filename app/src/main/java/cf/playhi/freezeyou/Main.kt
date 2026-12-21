@@ -1460,10 +1460,6 @@ class Main : FreezeYouBaseActivity() {
                 startActivity(Intent(this, ScheduledTasksManageActivity::class.java))
                 return true
             }
-            R.id.menu_about -> {
-                startActivity(Intent(this, AboutActivity::class.java))
-                return true
-            }
             R.id.menu_oneKeyFreezeImmediately -> {
                 startActivity(
                     Intent(this, OneKeyFreeze::class.java).putExtra(
@@ -1522,10 +1518,6 @@ class Main : FreezeYouBaseActivity() {
                         0
                     )
                 }
-                return true
-            }
-            R.id.menu_update -> {
-                checkUpdate(this@Main)
                 return true
             }
             R.id.menu_moreSettings -> {

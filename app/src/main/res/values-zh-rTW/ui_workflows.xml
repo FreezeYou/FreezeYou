@@ -6,7 +6,6 @@
     <string name="actions_with_mode">操作\n%1$s</string>
     <string name="on_tap">點按時</string>
     <string name="on_tap_value">點按時：%1$s</string>
-    <string name="settings_and_help">設定與說明</string>
     <string name="filter_apps">篩選</string>
     <string name="app_unfrozen">未凍結</string>
     <string name="app_accessible_label">%1$s，%2$s，%3$s</string>
@@ -28,7 +27,6 @@
     <string name="shortcut_target">目標：%1$s</string>
     <string name="list_membership">所屬清單</string>
     <string name="select_apps">選擇應用程式以批次操作</string>
-    <string name="run_one_key">執行一鍵操作</string>
     <string name="selected_apps">已選 %1$d 項</string>
     <plurals name="restore_items">
         <item quantity="one">還原 %1$d 項</item>

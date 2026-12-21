@@ -6,7 +6,6 @@
     <string name="actions_with_mode">Actions\n%1$s</string>
     <string name="on_tap">On tap</string>
     <string name="on_tap_value">On tap: %1$s</string>
-    <string name="settings_and_help">Settings and help</string>
     <string name="filter_apps">Filter</string>
     <string name="app_unfrozen">Unfrozen</string>
     <string name="app_accessible_label">%1$s, %2$s, %3$s</string>
@@ -28,7 +27,6 @@
     <string name="shortcut_target">Target: %1$s</string>
     <string name="list_membership">List membership</string>
     <string name="select_apps">Select apps</string>
-    <string name="run_one_key">Run one-key action</string>
     <string name="selected_apps">%1$d selected</string>
     <plurals name="restore_items">
         <item quantity="one">Restore %1$d item</item>

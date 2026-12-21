@@ -3,6 +3,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/menu_timedTasks"
+        android:contentDescription="@string/scheduledTasks"
+        android:icon="@drawable/ic_action_alarm"
+        android:title="@string/scheduledTasks"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_viewMode"
         android:contentDescription="@string/filter_apps"
         android:icon="@drawable/ic_action_filter"
@@ -149,11 +156,17 @@
     </item>
 
     <item
-        android:id="@+id/menu_timedTasks"
-        android:contentDescription="@string/scheduledTasks"
-        android:icon="@drawable/ic_action_alarm"
-        android:title="@string/scheduledTasks"
-        app:showAsAction="never" />
+        android:title="@string/run_now"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/menu_oneKeyFreezeImmediately"
+                android:title="@string/OneKeyFreezeImmediately" />
+            <item
+                android:id="@+id/menu_oneKeyUFImmediately"
+                android:title="@string/oneKeyUF" />
+        </menu>
+    </item>
 
     <item
         android:title="@string/create_shortcut"
@@ -231,36 +244,11 @@
     </item>
 
     <item
-        android:title="@string/run_one_key"
-        app:showAsAction="never">
-        <menu>
-            <item
-                android:id="@+id/menu_oneKeyFreezeImmediately"
-                android:title="@string/OneKeyFreezeImmediately" />
-            <item
-                android:id="@+id/menu_oneKeyUFImmediately"
-                android:title="@string/oneKeyUF" />
-        </menu>
-    </item>
-
-    <item android:title="@string/settings_and_help">
-        <menu>
-            <item
-                android:id="@+id/menu_moreSettings"
-                android:title="@string/moreSettings"
-                app:showAsAction="never" />
-            <item
-                android:id="@+id/menu_update"
-                android:title="@string/update"
-                app:showAsAction="never" />
-            <item
-                android:id="@+id/menu_faq"
-                android:title="@string/faq"
-                app:showAsAction="never" />
-            <item
-                android:id="@+id/menu_about"
-                android:title="@string/about"
-                app:showAsAction="never" />
-        </menu>
-    </item>
+        android:id="@+id/menu_moreSettings"
+        android:title="@string/moreSettings"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_faq"
+        android:title="@string/faq"
+        app:showAsAction="never" />
 </menu>
