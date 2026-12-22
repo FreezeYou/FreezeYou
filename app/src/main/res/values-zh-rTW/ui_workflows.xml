@@ -7,6 +7,8 @@
     <string name="on_tap">單擊功能</string>
     <string name="on_tap_value">單擊功能：%1$s</string>
     <string name="filter_apps">查看模式</string>
+    <string name="filter_apps_value">查看模式：%1$s</string>
+    <string name="sort_by_value">排列方式：%1$s</string>
     <string name="app_unfrozen">未凍結</string>
     <string name="app_accessible_label">%1$s，%2$s，%3$s</string>
     <string name="restore_from_backup">從備份還原</string>

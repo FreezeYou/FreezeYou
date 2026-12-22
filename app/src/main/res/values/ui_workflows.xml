@@ -7,6 +7,8 @@
     <string name="on_tap">On tap</string>
     <string name="on_tap_value">On tap: %1$s</string>
     <string name="filter_apps">Filter</string>
+    <string name="filter_apps_value">Filter: %1$s</string>
+    <string name="sort_by_value">Sort by: %1$s</string>
     <string name="app_unfrozen">Unfrozen</string>
     <string name="app_accessible_label">%1$s, %2$s, %3$s</string>
     <string name="restore_from_backup">Restore from backup</string>

@@ -115,6 +115,7 @@ class Main : FreezeYouBaseActivity() {
     private var customThemeEnabledDot = R.drawable.shapedotblack
     private var updateFrozenStatusBroadcastReceiver: BroadcastReceiver? = null
     private var currentFilter = "all"
+    private var currentCustomCategoryName: String? = null
     private var currentSortRule = SORT_BY_DEFAULT
     private var changingSelectionInBulk = false
     private var shortcutsCompleted = true
@@ -451,6 +452,9 @@ class Main : FreezeYouBaseActivity() {
     private fun generateList(filter: String, sortRule: Int) {
         currentFilter = filter
         currentSortRule = sortRule
+        if (MainMenuStatusLabels.isBuiltInFilter(filter)) {
+            currentCustomCategoryName = null
+        }
         val AppList = ArrayList<MutableMap<String, Any?>>()
         val applicationContext = applicationContext
         if (isFinishing) return
@@ -1197,6 +1201,7 @@ class Main : FreezeYouBaseActivity() {
             null, null, null, null
         )
         if (cursor.moveToFirst()) {
+            currentCustomCategoryName = decodeUserDefinedCategoryLabel(base64Label)
             generateList(cursor.getString(cursor.getColumnIndexOrThrow("packages")))
         } else {
             showToast(this, R.string.failed)
@@ -1205,11 +1210,77 @@ class Main : FreezeYouBaseActivity() {
         userDefinedDb.close()
     }
 
+    private fun decodeUserDefinedCategoryLabel(base64Label: String): String {
+        return try {
+            String(Base64.decode(base64Label, Base64.DEFAULT))
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun applyMainListFilter(filter: String) {
+        currentFilter = filter
+        currentCustomCategoryName = null
+        Thread { generateList(filter) }.start()
+        invalidateOptionsMenu()
+    }
+
+    private fun applyMainListSort(sortRule: Int) {
+        currentSortRule = sortRule
+        Thread { generateList(currentFilter, sortRule) }.start()
+        saveSortMethodStatus(sortRule)
+        invalidateOptionsMenu()
+    }
+
+    private fun currentFilterMenuTitle(): String {
+        val label = when (
+            MainMenuStatusLabels.filterKind(
+                currentFilter,
+                customCategorySelected = currentCustomCategoryName != null
+            )
+        ) {
+            MainMenuStatusLabels.FilterKind.DISPLAY_ALL -> getString(R.string.displayAll)
+            MainMenuStatusLabels.FilterKind.ONLY_FROZEN -> getString(R.string.onlyFrozen)
+            MainMenuStatusLabels.FilterKind.ONLY_UNFROZEN -> getString(R.string.onlyUF)
+            MainMenuStatusLabels.FilterKind.ONLY_ONEKEY -> getString(R.string.onlyOnekey)
+            MainMenuStatusLabels.FilterKind.ONEKEY_UNFREEZE -> getString(R.string.oneKeyUF)
+            MainMenuStatusLabels.FilterKind.FREEZE_ONCE_QUIT -> getString(R.string.freezeOnceQuit)
+            MainMenuStatusLabels.FilterKind.ONLY_SYSTEM -> getString(R.string.onlySA)
+            MainMenuStatusLabels.FilterKind.ONLY_USER -> getString(R.string.onlyUA)
+            MainMenuStatusLabels.FilterKind.UNFROZEN_USER -> getString(R.string.unfrozenUA)
+            MainMenuStatusLabels.FilterKind.CUSTOM ->
+                MainMenuStatusLabels.customCategoryDisplayName(currentCustomCategoryName)
+                    ?: getString(R.string.myCustomization)
+            MainMenuStatusLabels.FilterKind.UNRECOGNIZED -> return getString(R.string.filter_apps)
+        }
+        return getString(R.string.filter_apps_value, label)
+    }
+
+    private fun currentSortMenuTitle(): String {
+        val labelRes = when (MainMenuStatusLabels.sortKind(currentSortRule)) {
+            MainMenuStatusLabels.SortKind.DEFAULT -> R.string.sortBy_default
+            MainMenuStatusLabels.SortKind.NONE -> R.string.sortBy_no
+            MainMenuStatusLabels.SortKind.UF_ASCENDING -> R.string.uf_ascending
+            MainMenuStatusLabels.SortKind.UF_DESCENDING -> R.string.uf_descending
+            MainMenuStatusLabels.SortKind.FF_ASCENDING -> R.string.ff_ascending
+            MainMenuStatusLabels.SortKind.FF_DESCENDING -> R.string.ff_descending
+            MainMenuStatusLabels.SortKind.US_ASCENDING -> R.string.us_ascending
+            MainMenuStatusLabels.SortKind.US_DESCENDING -> R.string.us_descending
+            MainMenuStatusLabels.SortKind.ALPHABETICAL -> R.string.alphabetical
+            MainMenuStatusLabels.SortKind.LAST_INSTALL -> R.string.lastInstall
+            MainMenuStatusLabels.SortKind.LAST_UPDATE -> R.string.lastUpdate
+            MainMenuStatusLabels.SortKind.UNRECOGNIZED -> return getString(R.string.sortBy)
+        }
+        return getString(R.string.sort_by_value, getString(labelRes))
+    }
+
     private fun onPrepareMainOptionsMenu(menu: Menu) {
         tapOptions[appListViewOnClickMode]?.let { (id, label) ->
             menu.findItem(id)?.isChecked = true
             menu.findItem(R.id.menu_tap_behavior)?.title = getString(R.string.on_tap_value, getString(label))
         }
+        menu.findItem(R.id.menu_viewMode)?.title = currentFilterMenuTitle()
+        menu.findItem(R.id.menu_sortBy)?.title = currentSortMenuTitle()
         try {
             val vmUserDefinedSubMenu = menu.findItem(R.id.menu_vM_userDefined).subMenu ?: return
             val createUserDefinedShortcutSubMenu =
@@ -1262,6 +1333,7 @@ class Main : FreezeYouBaseActivity() {
                                 Base64.DEFAULT
                             )
                         )
+                        invalidateOptionsMenu()
                         true
                     }
                 }
@@ -1474,39 +1546,39 @@ class Main : FreezeYouBaseActivity() {
                 return true
             }
             R.id.menu_vM_onlyFrozen -> {
-                Thread { generateList("OF") }.start()
+                applyMainListFilter("OF")
                 return true
             }
             R.id.menu_vM_onlyUF -> {
-                Thread { generateList("UF") }.start()
+                applyMainListFilter("UF")
                 return true
             }
             R.id.menu_vM_all -> {
-                Thread { generateList("all") }.start()
+                applyMainListFilter("all")
                 return true
             }
             R.id.menu_vM_onlyOnekey -> {
-                Thread { generateList("OO") }.start()
+                applyMainListFilter("OO")
                 return true
             }
             R.id.menu_vM_onlyOnekeyUF -> {
-                Thread { generateList("OOU") }.start()
+                applyMainListFilter("OOU")
                 return true
             }
             R.id.menu_vM_onlySA -> {
-                Thread { generateList("OS") }.start()
+                applyMainListFilter("OS")
                 return true
             }
             R.id.menu_vM_onlyUA -> {
-                Thread { generateList("OU") }.start()
+                applyMainListFilter("OU")
                 return true
             }
             R.id.menu_vM_freezeOnceQuit -> {
-                Thread { generateList("FOQ") }.start()
+                applyMainListFilter("FOQ")
                 return true
             }
             R.id.menu_vM_unfrozenUA -> {
-                Thread { generateList("UFU") }.start()
+                applyMainListFilter("UFU")
                 return true
             }
             R.id.menu_vM_userDefined -> {
@@ -1535,60 +1607,49 @@ class Main : FreezeYouBaseActivity() {
                 return true
             }
             R.id.menu_sB_default -> {
-                Thread { generateList(currentFilter, SORT_BY_DEFAULT) }.start()
-                saveSortMethodStatus(SORT_BY_DEFAULT)
+                applyMainListSort(SORT_BY_DEFAULT)
                 return true
             }
             R.id.menu_sB_no -> {
-                Thread { generateList(currentFilter, SORT_BY_NO) }.start()
-                saveSortMethodStatus(SORT_BY_NO)
+                applyMainListSort(SORT_BY_NO)
                 return true
             }
             R.id.menu_sB_uf_ascending -> {
-                Thread { generateList(currentFilter, SORT_BY_UF_ASCENDING) }.start()
-                saveSortMethodStatus(SORT_BY_UF_ASCENDING)
+                applyMainListSort(SORT_BY_UF_ASCENDING)
                 return true
             }
             R.id.menu_sB_uf_descending -> {
-                Thread { generateList(currentFilter, SORT_BY_UF_DESCENDING) }.start()
-                saveSortMethodStatus(SORT_BY_UF_DESCENDING)
+                applyMainListSort(SORT_BY_UF_DESCENDING)
                 return true
             }
             R.id.menu_sB_ff_ascending -> {
-                Thread { generateList(currentFilter, SORT_BY_FF_ASCENDING) }.start()
-                saveSortMethodStatus(SORT_BY_FF_ASCENDING)
+                applyMainListSort(SORT_BY_FF_ASCENDING)
                 return true
             }
             R.id.menu_sB_ff_descending -> {
-                Thread { generateList(currentFilter, SORT_BY_FF_DESCENDING) }.start()
-                saveSortMethodStatus(SORT_BY_FF_DESCENDING)
+                applyMainListSort(SORT_BY_FF_DESCENDING)
                 return true
             }
             R.id.menu_sB_us_ascending -> {
                 AccessibilityUtils.checkAndRequestIfAccessibilitySettingsOff(this)
-                Thread { generateList(currentFilter, SORT_BY_US_ASCENDING) }.start()
-                saveSortMethodStatus(SORT_BY_US_ASCENDING)
+                applyMainListSort(SORT_BY_US_ASCENDING)
                 return true
             }
             R.id.menu_sB_us_descending -> {
                 AccessibilityUtils.checkAndRequestIfAccessibilitySettingsOff(this)
-                Thread { generateList(currentFilter, SORT_BY_US_DESCENDING) }.start()
-                saveSortMethodStatus(SORT_BY_US_DESCENDING)
+                applyMainListSort(SORT_BY_US_DESCENDING)
                 return true
             }
             R.id.menu_sB_alphabetical -> {
-                Thread { generateList(currentFilter, SORT_BY_ALPHABETICAL) }.start()
-                saveSortMethodStatus(SORT_BY_ALPHABETICAL)
+                applyMainListSort(SORT_BY_ALPHABETICAL)
                 return true
             }
             R.id.menu_sB_last_install -> {
-                Thread { generateList(currentFilter, SORT_BY_LAST_INSTALLED) }.start()
-                saveSortMethodStatus(SORT_BY_LAST_INSTALLED)
+                applyMainListSort(SORT_BY_LAST_INSTALLED)
                 return true
             }
             R.id.menu_sB_last_update -> {
-                Thread { generateList(currentFilter, SORT_BY_LAST_UPDATED) }.start()
-                saveSortMethodStatus(SORT_BY_LAST_UPDATED)
+                applyMainListSort(SORT_BY_LAST_UPDATED)
                 return true
             }
             else -> return super.onOptionsItemSelected(item)
