@@ -114,9 +114,8 @@ class Main : FreezeYouBaseActivity() {
     private var customThemeDisabledDot = R.drawable.shapedotblue
     private var customThemeEnabledDot = R.drawable.shapedotblack
     private var updateFrozenStatusBroadcastReceiver: BroadcastReceiver? = null
-    private var currentFilter = "all"
-    private var currentCustomCategoryName: String? = null
-    private var currentSortRule = SORT_BY_DEFAULT
+    private var currentFilter: MainListFilter = MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ALL)
+    private var currentSortRule = MainMenuStatusLabels.SORT_BY_DEFAULT
     private var changingSelectionInBulk = false
     private var shortcutsCompleted = true
     private var shortcutsCount = 0
@@ -178,7 +177,7 @@ class Main : FreezeYouBaseActivity() {
             appListViewOnClickMode = sharedPref.getInt("onClickFunctionStatus", APPListViewOnClickMode_chooseAction)
         }
         if (sharedPref.getBoolean(saveSortMethodStatus.name, saveSortMethodStatus.defaultValue())) {
-            currentSortRule = sharedPref.getInt("sortMethodStatus", SORT_BY_DEFAULT)
+            currentSortRule = sharedPref.getInt("sortMethodStatus", MainMenuStatusLabels.SORT_BY_DEFAULT)
         }
     }
 
@@ -441,20 +440,17 @@ class Main : FreezeYouBaseActivity() {
         )
     }
 
-    private fun generateList(filter: String) {
+    private fun generateList(filter: MainListFilter) {
         generateList(filter, currentSortRule)
     }
 
     /**
-     * @param filter   筛选规则 或 所有需要显示的软件包包名（以“,”分割）
+     * @param filter   筛选规则 或 自定义分类
      * @param sortRule 排序规则
      */
-    private fun generateList(filter: String, sortRule: Int) {
+    private fun generateList(filter: MainListFilter, sortRule: Int) {
         currentFilter = filter
         currentSortRule = sortRule
-        if (MainMenuStatusLabels.isBuiltInFilter(filter)) {
-            currentCustomCategoryName = null
-        }
         val AppList = ArrayList<MutableMap<String, Any?>>()
         val applicationContext = applicationContext
         if (isFinishing) return
@@ -476,109 +472,19 @@ class Main : FreezeYouBaseActivity() {
         val size = packageInfo.size
         val saveIconCache = cacheApplicationsIcons.getValue(applicationContext)
         when (filter) {
-            "all" -> {
-                for (i in 0 until size) {
-                    packageInfo1 = packageInfo[i]
-                    val keyValuePair = processAppStatus(
-                        getApplicationLabel(
-                            applicationContext,
-                            packageManager,
-                            packageInfo1.applicationInfo,
-                            packageInfo1.packageName
-                        ),
-                        packageInfo1.packageName,
-                        packageInfo1,
-                        packageManager,
-                        saveIconCache
-                    )
-                    if (keyValuePair != null) {
-                        AppList.add(keyValuePair)
-                    }
-                }
+            is MainListFilter.Custom -> {
+                oneKeyListCheckAndGenerate(filter.packages, AppList)
                 checkAndAddNotAvailablePair(AppList)
             }
-            "OF" -> {
-                for (i in 0 until size) {
-                    packageInfo1 = packageInfo[i]
-                    val keyValuePair = processAppStatus(
-                        getApplicationLabel(
-                            applicationContext,
-                            packageManager,
-                            packageInfo1.applicationInfo,
-                            packageInfo1.packageName
-                        ),
-                        packageInfo1.packageName,
-                        packageInfo1,
-                        packageManager,
-                        saveIconCache
-                    )
-                    if (keyValuePair != null && customThemeDisabledDot == keyValuePair["isFrozen"] as Int) {
-                        AppList.add(keyValuePair)
-                    }
-                }
-                checkAndAddNotAvailablePair(AppList)
-            }
-            "UF" -> {
-                for (i in 0 until size) {
-                    packageInfo1 = packageInfo[i]
-                    val keyValuePair = processAppStatus(
-                        getApplicationLabel(
-                            applicationContext,
-                            packageManager,
-                            packageInfo1.applicationInfo,
-                            packageInfo1.packageName
-                        ),
-                        packageInfo1.packageName,
-                        packageInfo1,
-                        packageManager,
-                        saveIconCache
-                    )
-                    if (keyValuePair != null && customThemeEnabledDot == keyValuePair["isFrozen"] as Int) {
-                        AppList.add(keyValuePair)
-                    }
-                }
-                checkAndAddNotAvailablePair(AppList)
-            }
-            "OO" -> {
-                oneKeyListCheckAndGenerate(
-                    AppPreferences(applicationContext).getString(
-                        getString(R.string.sAutoFreezeApplicationList),
-                        ""
-                    ),
-                    AppList
-                )
-                checkAndAddNotAvailablePair(AppList)
-            }
-            "OOU" -> {
-                oneKeyListCheckAndGenerate(
-                    AppPreferences(applicationContext).getString(
-                        getString(R.string.sOneKeyUFApplicationList),
-                        ""
-                    ),
-                    AppList
-                )
-                checkAndAddNotAvailablePair(AppList)
-            }
-            "FOQ" -> {
-                oneKeyListCheckAndGenerate(
-                    AppPreferences(applicationContext).getString(
-                        getString(R.string.sFreezeOnceQuit),
-                        ""
-                    ),
-                    AppList
-                )
-                checkAndAddNotAvailablePair(AppList)
-            }
-            "OS" -> {
-                for (i in 0 until size) {
-                    packageInfo1 = packageInfo[i]
-                    val appInfo = packageInfo1.applicationInfo ?: continue
-                    if (appInfo.flags and ApplicationInfo.FLAG_SYSTEM == ApplicationInfo.FLAG_SYSTEM) {
+            is MainListFilter.BuiltIn -> when (filter.code) {
+                MainMenuStatusLabels.FILTER_ALL -> {
+                    for (i in 0 until size) {
+                        packageInfo1 = packageInfo[i]
                         val keyValuePair = processAppStatus(
                             getApplicationLabel(
                                 applicationContext,
                                 packageManager,
-                                appInfo,
+                                packageInfo1.applicationInfo,
                                 packageInfo1.packageName
                             ),
                             packageInfo1.packageName,
@@ -590,19 +496,16 @@ class Main : FreezeYouBaseActivity() {
                             AppList.add(keyValuePair)
                         }
                     }
+                    checkAndAddNotAvailablePair(AppList)
                 }
-                checkAndAddNotAvailablePair(AppList)
-            }
-            "OU" -> {
-                for (i in 0 until size) {
-                    packageInfo1 = packageInfo[i]
-                    val appInfo = packageInfo1.applicationInfo ?: continue
-                    if (appInfo.flags and ApplicationInfo.FLAG_SYSTEM != ApplicationInfo.FLAG_SYSTEM) {
+                MainMenuStatusLabels.FILTER_ONLY_FROZEN -> {
+                    for (i in 0 until size) {
+                        packageInfo1 = packageInfo[i]
                         val keyValuePair = processAppStatus(
                             getApplicationLabel(
                                 applicationContext,
                                 packageManager,
-                                appInfo,
+                                packageInfo1.applicationInfo,
                                 packageInfo1.packageName
                             ),
                             packageInfo1.packageName,
@@ -610,23 +513,20 @@ class Main : FreezeYouBaseActivity() {
                             packageManager,
                             saveIconCache
                         )
-                        if (keyValuePair != null) {
+                        if (keyValuePair != null && customThemeDisabledDot == keyValuePair["isFrozen"] as Int) {
                             AppList.add(keyValuePair)
                         }
                     }
+                    checkAndAddNotAvailablePair(AppList)
                 }
-                checkAndAddNotAvailablePair(AppList)
-            }
-            "UFU" -> {
-                for (i in 0 until size) {
-                    packageInfo1 = packageInfo[i]
-                    val appInfo = packageInfo1.applicationInfo ?: continue
-                    if (appInfo.flags and ApplicationInfo.FLAG_SYSTEM != ApplicationInfo.FLAG_SYSTEM) {
+                MainMenuStatusLabels.FILTER_ONLY_UNFROZEN -> {
+                    for (i in 0 until size) {
+                        packageInfo1 = packageInfo[i]
                         val keyValuePair = processAppStatus(
                             getApplicationLabel(
                                 applicationContext,
                                 packageManager,
-                                appInfo,
+                                packageInfo1.applicationInfo,
                                 packageInfo1.packageName
                             ),
                             packageInfo1.packageName,
@@ -638,62 +538,164 @@ class Main : FreezeYouBaseActivity() {
                             AppList.add(keyValuePair)
                         }
                     }
+                    checkAndAddNotAvailablePair(AppList)
                 }
-                checkAndAddNotAvailablePair(AppList)
-            }
-            else -> {
-                oneKeyListCheckAndGenerate(filter, AppList)
-                checkAndAddNotAvailablePair(AppList)
+                MainMenuStatusLabels.FILTER_ONLY_ONEKEY -> {
+                    oneKeyListCheckAndGenerate(
+                        AppPreferences(applicationContext).getString(
+                            getString(R.string.sAutoFreezeApplicationList),
+                            ""
+                        ),
+                        AppList
+                    )
+                    checkAndAddNotAvailablePair(AppList)
+                }
+                MainMenuStatusLabels.FILTER_ONEKEY_UNFREEZE -> {
+                    oneKeyListCheckAndGenerate(
+                        AppPreferences(applicationContext).getString(
+                            getString(R.string.sOneKeyUFApplicationList),
+                            ""
+                        ),
+                        AppList
+                    )
+                    checkAndAddNotAvailablePair(AppList)
+                }
+                MainMenuStatusLabels.FILTER_FREEZE_ONCE_QUIT -> {
+                    oneKeyListCheckAndGenerate(
+                        AppPreferences(applicationContext).getString(
+                            getString(R.string.sFreezeOnceQuit),
+                            ""
+                        ),
+                        AppList
+                    )
+                    checkAndAddNotAvailablePair(AppList)
+                }
+                MainMenuStatusLabels.FILTER_ONLY_SYSTEM -> {
+                    for (i in 0 until size) {
+                        packageInfo1 = packageInfo[i]
+                        val appInfo = packageInfo1.applicationInfo ?: continue
+                        if (appInfo.flags and ApplicationInfo.FLAG_SYSTEM == ApplicationInfo.FLAG_SYSTEM) {
+                            val keyValuePair = processAppStatus(
+                                getApplicationLabel(
+                                    applicationContext,
+                                    packageManager,
+                                    appInfo,
+                                    packageInfo1.packageName
+                                ),
+                                packageInfo1.packageName,
+                                packageInfo1,
+                                packageManager,
+                                saveIconCache
+                            )
+                            if (keyValuePair != null) {
+                                AppList.add(keyValuePair)
+                            }
+                        }
+                    }
+                    checkAndAddNotAvailablePair(AppList)
+                }
+                MainMenuStatusLabels.FILTER_ONLY_USER -> {
+                    for (i in 0 until size) {
+                        packageInfo1 = packageInfo[i]
+                        val appInfo = packageInfo1.applicationInfo ?: continue
+                        if (appInfo.flags and ApplicationInfo.FLAG_SYSTEM != ApplicationInfo.FLAG_SYSTEM) {
+                            val keyValuePair = processAppStatus(
+                                getApplicationLabel(
+                                    applicationContext,
+                                    packageManager,
+                                    appInfo,
+                                    packageInfo1.packageName
+                                ),
+                                packageInfo1.packageName,
+                                packageInfo1,
+                                packageManager,
+                                saveIconCache
+                            )
+                            if (keyValuePair != null) {
+                                AppList.add(keyValuePair)
+                            }
+                        }
+                    }
+                    checkAndAddNotAvailablePair(AppList)
+                }
+                MainMenuStatusLabels.FILTER_UNFROZEN_USER -> {
+                    for (i in 0 until size) {
+                        packageInfo1 = packageInfo[i]
+                        val appInfo = packageInfo1.applicationInfo ?: continue
+                        if (appInfo.flags and ApplicationInfo.FLAG_SYSTEM != ApplicationInfo.FLAG_SYSTEM) {
+                            val keyValuePair = processAppStatus(
+                                getApplicationLabel(
+                                    applicationContext,
+                                    packageManager,
+                                    appInfo,
+                                    packageInfo1.packageName
+                                ),
+                                packageInfo1.packageName,
+                                packageInfo1,
+                                packageManager,
+                                saveIconCache
+                            )
+                            if (keyValuePair != null && customThemeEnabledDot == keyValuePair["isFrozen"] as Int) {
+                                AppList.add(keyValuePair)
+                            }
+                        }
+                    }
+                    checkAndAddNotAvailablePair(AppList)
+                }
+                else -> {
+                    oneKeyListCheckAndGenerate(filter.code, AppList)
+                    checkAndAddNotAvailablePair(AppList)
+                }
             }
         }
         if (isFinishing) return
         runOnUiThread { mainLoadingMessage = R.string.sorting }
         if (AppList.isNotEmpty()) {
             when (sortRule) {
-                SORT_BY_DEFAULT -> setSortByDefault(AppList)
-                SORT_BY_UF_ASCENDING -> {
+                MainMenuStatusLabels.SORT_BY_DEFAULT -> setSortByDefault(AppList)
+                MainMenuStatusLabels.SORT_BY_UF_ASCENDING -> {
                     setSortByDefault(AppList)
                     val ufTimesMap = getUFreezeTimesMap()
                     AppList.sortWith { m0, m1 ->
                         compareByTimesMap(m0, m1, ufTimesMap, descending = false)
                     }
                 }
-                SORT_BY_UF_DESCENDING -> {
+                MainMenuStatusLabels.SORT_BY_UF_DESCENDING -> {
                     setSortByDefault(AppList)
                     val uFreezeTimesMapTimesMap = getUFreezeTimesMap()
                     AppList.sortWith { m0, m1 ->
                         compareByTimesMap(m0, m1, uFreezeTimesMapTimesMap, descending = true)
                     }
                 }
-                SORT_BY_FF_ASCENDING -> {
+                MainMenuStatusLabels.SORT_BY_FF_ASCENDING -> {
                     setSortByDefault(AppList)
                     val freezeTimesMap = getFreezeTimesMap()
                     AppList.sortWith { m0, m1 ->
                         compareByTimesMap(m0, m1, freezeTimesMap, descending = false)
                     }
                 }
-                SORT_BY_FF_DESCENDING -> {
+                MainMenuStatusLabels.SORT_BY_FF_DESCENDING -> {
                     setSortByDefault(AppList)
                     val freezeTimesMap1 = getFreezeTimesMap()
                     AppList.sortWith { m0, m1 ->
                         compareByTimesMap(m0, m1, freezeTimesMap1, descending = true)
                     }
                 }
-                SORT_BY_US_ASCENDING -> {
+                MainMenuStatusLabels.SORT_BY_US_ASCENDING -> {
                     setSortByDefault(AppList)
                     val useTimesMap1 = getUseTimesMap()
                     AppList.sortWith { m0, m1 ->
                         compareByTimesMap(m0, m1, useTimesMap1, descending = false)
                     }
                 }
-                SORT_BY_US_DESCENDING -> {
+                MainMenuStatusLabels.SORT_BY_US_DESCENDING -> {
                     setSortByDefault(AppList)
                     val useTimesMap = getUseTimesMap()
                     AppList.sortWith { m0, m1 ->
                         compareByTimesMap(m0, m1, useTimesMap, descending = true)
                     }
                 }
-                SORT_BY_ALPHABETICAL -> {
+                MainMenuStatusLabels.SORT_BY_ALPHABETICAL -> {
                     setSortByDefault(AppList)
                     val collator = Collator.getInstance()
                     AppList.sortWith { m0: Map<String, Any?>, m1: Map<String, Any?> ->
@@ -703,19 +705,19 @@ class Main : FreezeYouBaseActivity() {
                         )
                     }
                 }
-                SORT_BY_LAST_INSTALLED -> {
+                MainMenuStatusLabels.SORT_BY_LAST_INSTALLED -> {
                     setSortByDefault(AppList)
                     AppList.sortWith { m0: Map<String, Any?>, m1: Map<String, Any?> ->
                         (m1["InstallTime"] as Long).compareTo(m0["InstallTime"] as Long)
                     }
                 }
-                SORT_BY_LAST_UPDATED -> {
+                MainMenuStatusLabels.SORT_BY_LAST_UPDATED -> {
                     setSortByDefault(AppList)
                     AppList.sortWith { m0: Map<String, Any?>, m1: Map<String, Any?> ->
                         (m1["UpdateTime"] as Long).compareTo(m0["UpdateTime"] as Long)
                     }
                 }
-                SORT_BY_NO -> {}
+                MainMenuStatusLabels.SORT_BY_NO -> {}
                 else -> {}
             }
         }
@@ -1201,8 +1203,12 @@ class Main : FreezeYouBaseActivity() {
             null, null, null, null
         )
         if (cursor.moveToFirst()) {
-            currentCustomCategoryName = decodeUserDefinedCategoryLabel(base64Label)
-            generateList(cursor.getString(cursor.getColumnIndexOrThrow("packages")))
+            generateList(
+                MainListFilter.Custom(
+                    name = decodeUserDefinedCategoryLabel(base64Label),
+                    packages = cursor.getString(cursor.getColumnIndexOrThrow("packages"))
+                )
+            )
         } else {
             showToast(this, R.string.failed)
         }
@@ -1218,9 +1224,9 @@ class Main : FreezeYouBaseActivity() {
         }
     }
 
-    private fun applyMainListFilter(filter: String) {
+    private fun applyMainListFilter(code: String) {
+        val filter = MainListFilter.BuiltIn(code)
         currentFilter = filter
-        currentCustomCategoryName = null
         Thread { generateList(filter) }.start()
         invalidateOptionsMenu()
     }
@@ -1233,44 +1239,22 @@ class Main : FreezeYouBaseActivity() {
     }
 
     private fun currentFilterMenuTitle(): String {
-        val label = when (
-            MainMenuStatusLabels.filterKind(
-                currentFilter,
-                customCategorySelected = currentCustomCategoryName != null
-            )
-        ) {
-            MainMenuStatusLabels.FilterKind.DISPLAY_ALL -> getString(R.string.displayAll)
-            MainMenuStatusLabels.FilterKind.ONLY_FROZEN -> getString(R.string.onlyFrozen)
-            MainMenuStatusLabels.FilterKind.ONLY_UNFROZEN -> getString(R.string.onlyUF)
-            MainMenuStatusLabels.FilterKind.ONLY_ONEKEY -> getString(R.string.onlyOnekey)
-            MainMenuStatusLabels.FilterKind.ONEKEY_UNFREEZE -> getString(R.string.oneKeyUF)
-            MainMenuStatusLabels.FilterKind.FREEZE_ONCE_QUIT -> getString(R.string.freezeOnceQuit)
-            MainMenuStatusLabels.FilterKind.ONLY_SYSTEM -> getString(R.string.onlySA)
-            MainMenuStatusLabels.FilterKind.ONLY_USER -> getString(R.string.onlyUA)
-            MainMenuStatusLabels.FilterKind.UNFROZEN_USER -> getString(R.string.unfrozenUA)
-            MainMenuStatusLabels.FilterKind.CUSTOM ->
-                MainMenuStatusLabels.customCategoryDisplayName(currentCustomCategoryName)
-                    ?: getString(R.string.myCustomization)
-            MainMenuStatusLabels.FilterKind.UNRECOGNIZED -> return getString(R.string.filter_apps)
+        val label = when (val filter = currentFilter) {
+            is MainListFilter.BuiltIn -> {
+                val labelRes = MainMenuStatusLabels.builtInFilterLabelRes(filter.code)
+                    ?: return getString(R.string.filter_apps)
+                getString(labelRes)
+            }
+            is MainListFilter.Custom ->
+                MainMenuStatusLabels.customCategoryDisplayName(filter.name)
+                    ?: getString(MainMenuStatusLabels.customCategoryFallbackLabelRes())
         }
         return getString(R.string.filter_apps_value, label)
     }
 
     private fun currentSortMenuTitle(): String {
-        val labelRes = when (MainMenuStatusLabels.sortKind(currentSortRule)) {
-            MainMenuStatusLabels.SortKind.DEFAULT -> R.string.sortBy_default
-            MainMenuStatusLabels.SortKind.NONE -> R.string.sortBy_no
-            MainMenuStatusLabels.SortKind.UF_ASCENDING -> R.string.uf_ascending
-            MainMenuStatusLabels.SortKind.UF_DESCENDING -> R.string.uf_descending
-            MainMenuStatusLabels.SortKind.FF_ASCENDING -> R.string.ff_ascending
-            MainMenuStatusLabels.SortKind.FF_DESCENDING -> R.string.ff_descending
-            MainMenuStatusLabels.SortKind.US_ASCENDING -> R.string.us_ascending
-            MainMenuStatusLabels.SortKind.US_DESCENDING -> R.string.us_descending
-            MainMenuStatusLabels.SortKind.ALPHABETICAL -> R.string.alphabetical
-            MainMenuStatusLabels.SortKind.LAST_INSTALL -> R.string.lastInstall
-            MainMenuStatusLabels.SortKind.LAST_UPDATE -> R.string.lastUpdate
-            MainMenuStatusLabels.SortKind.UNRECOGNIZED -> return getString(R.string.sortBy)
-        }
+        val labelRes = MainMenuStatusLabels.sortLabelRes(currentSortRule)
+            ?: return getString(R.string.sortBy)
         return getString(R.string.sort_by_value, getString(labelRes))
     }
 
@@ -1428,10 +1412,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.onlyFrozen),
-                    "OF",
+                    MainMenuStatusLabels.FILTER_ONLY_FROZEN,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "OF",
+                    MainMenuStatusLabels.FILTER_ONLY_FROZEN,
                     this
                 )
                 return true
@@ -1440,10 +1424,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.onlyUF),
-                    "UF",
+                    MainMenuStatusLabels.FILTER_ONLY_UNFROZEN,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "UF",
+                    MainMenuStatusLabels.FILTER_ONLY_UNFROZEN,
                     this
                 )
                 return true
@@ -1452,10 +1436,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.onlyOnekey),
-                    "OO",
+                    MainMenuStatusLabels.FILTER_ONLY_ONEKEY,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "OO",
+                    MainMenuStatusLabels.FILTER_ONLY_ONEKEY,
                     this
                 )
                 return true
@@ -1464,10 +1448,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.oneKeyUF),
-                    "OOU",
+                    MainMenuStatusLabels.FILTER_ONEKEY_UNFREEZE,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "OOU",
+                    MainMenuStatusLabels.FILTER_ONEKEY_UNFREEZE,
                     this
                 )
                 return true
@@ -1476,10 +1460,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.freezeOnceQuit),
-                    "FOQ",
+                    MainMenuStatusLabels.FILTER_FREEZE_ONCE_QUIT,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "FOQ",
+                    MainMenuStatusLabels.FILTER_FREEZE_ONCE_QUIT,
                     this
                 )
                 return true
@@ -1488,10 +1472,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.onlySA),
-                    "OS",
+                    MainMenuStatusLabels.FILTER_ONLY_SYSTEM,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "OS",
+                    MainMenuStatusLabels.FILTER_ONLY_SYSTEM,
                     this
                 )
                 return true
@@ -1500,10 +1484,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.onlyUA),
-                    "OU",
+                    MainMenuStatusLabels.FILTER_ONLY_USER,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "OU",
+                    MainMenuStatusLabels.FILTER_ONLY_USER,
                     this
                 )
                 return true
@@ -1512,10 +1496,10 @@ class Main : FreezeYouBaseActivity() {
                 @Suppress("DEPRECATION")
                 checkSettingsAndRequestCreateShortcut(
                     getString(R.string.unfrozenUA),
-                    "UFU",
+                    MainMenuStatusLabels.FILTER_UNFROZEN_USER,
                     shortcutIconDrawable(R.mipmap.ic_launcher_round),
                     Main::class.java,
-                    "UFU",
+                    MainMenuStatusLabels.FILTER_UNFROZEN_USER,
                     this
                 )
                 return true
@@ -1546,39 +1530,39 @@ class Main : FreezeYouBaseActivity() {
                 return true
             }
             R.id.menu_vM_onlyFrozen -> {
-                applyMainListFilter("OF")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_ONLY_FROZEN)
                 return true
             }
             R.id.menu_vM_onlyUF -> {
-                applyMainListFilter("UF")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_ONLY_UNFROZEN)
                 return true
             }
             R.id.menu_vM_all -> {
-                applyMainListFilter("all")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_ALL)
                 return true
             }
             R.id.menu_vM_onlyOnekey -> {
-                applyMainListFilter("OO")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_ONLY_ONEKEY)
                 return true
             }
             R.id.menu_vM_onlyOnekeyUF -> {
-                applyMainListFilter("OOU")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_ONEKEY_UNFREEZE)
                 return true
             }
             R.id.menu_vM_onlySA -> {
-                applyMainListFilter("OS")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_ONLY_SYSTEM)
                 return true
             }
             R.id.menu_vM_onlyUA -> {
-                applyMainListFilter("OU")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_ONLY_USER)
                 return true
             }
             R.id.menu_vM_freezeOnceQuit -> {
-                applyMainListFilter("FOQ")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_FREEZE_ONCE_QUIT)
                 return true
             }
             R.id.menu_vM_unfrozenUA -> {
-                applyMainListFilter("UFU")
+                applyMainListFilter(MainMenuStatusLabels.FILTER_UNFROZEN_USER)
                 return true
             }
             R.id.menu_vM_userDefined -> {
@@ -1607,49 +1591,49 @@ class Main : FreezeYouBaseActivity() {
                 return true
             }
             R.id.menu_sB_default -> {
-                applyMainListSort(SORT_BY_DEFAULT)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_DEFAULT)
                 return true
             }
             R.id.menu_sB_no -> {
-                applyMainListSort(SORT_BY_NO)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_NO)
                 return true
             }
             R.id.menu_sB_uf_ascending -> {
-                applyMainListSort(SORT_BY_UF_ASCENDING)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_UF_ASCENDING)
                 return true
             }
             R.id.menu_sB_uf_descending -> {
-                applyMainListSort(SORT_BY_UF_DESCENDING)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_UF_DESCENDING)
                 return true
             }
             R.id.menu_sB_ff_ascending -> {
-                applyMainListSort(SORT_BY_FF_ASCENDING)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_FF_ASCENDING)
                 return true
             }
             R.id.menu_sB_ff_descending -> {
-                applyMainListSort(SORT_BY_FF_DESCENDING)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_FF_DESCENDING)
                 return true
             }
             R.id.menu_sB_us_ascending -> {
                 AccessibilityUtils.checkAndRequestIfAccessibilitySettingsOff(this)
-                applyMainListSort(SORT_BY_US_ASCENDING)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_US_ASCENDING)
                 return true
             }
             R.id.menu_sB_us_descending -> {
                 AccessibilityUtils.checkAndRequestIfAccessibilitySettingsOff(this)
-                applyMainListSort(SORT_BY_US_DESCENDING)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_US_DESCENDING)
                 return true
             }
             R.id.menu_sB_alphabetical -> {
-                applyMainListSort(SORT_BY_ALPHABETICAL)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_ALPHABETICAL)
                 return true
             }
             R.id.menu_sB_last_install -> {
-                applyMainListSort(SORT_BY_LAST_INSTALLED)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_LAST_INSTALLED)
                 return true
             }
             R.id.menu_sB_last_update -> {
-                applyMainListSort(SORT_BY_LAST_UPDATED)
+                applyMainListSort(MainMenuStatusLabels.SORT_BY_LAST_UPDATED)
                 return true
             }
             else -> return super.onOptionsItemSelected(item)
@@ -1790,7 +1774,7 @@ class Main : FreezeYouBaseActivity() {
             appListViewOnClickMode = sharedPref.getInt("onClickFunctionStatus", APPListViewOnClickMode_chooseAction)
         }
         if (sharedPref.getBoolean(saveSortMethodStatus.name, saveSortMethodStatus.defaultValue())) {
-            currentSortRule = sharedPref.getInt("sortMethodStatus", SORT_BY_DEFAULT)
+            currentSortRule = sharedPref.getInt("sortMethodStatus", MainMenuStatusLabels.SORT_BY_DEFAULT)
         }
         if (!sharedPref.getBoolean(noCaution.name, noCaution.defaultValue())) {
             AlertDialogUtils.buildAlertDialog(
@@ -1835,15 +1819,23 @@ class Main : FreezeYouBaseActivity() {
                 return@Thread
             }
             when (mode) {
-                "OF" -> generateList("OF")
-                "UF" -> generateList("UF")
-                "OO" -> generateList("OO")
-                "OOU" -> generateList("OOU")
-                "OS" -> generateList("OS")
-                "OU" -> generateList("OU")
-                "FOQ" -> generateList("FOQ")
-                "UFU" -> generateList("UFU")
-                else -> generateList("all")
+                MainMenuStatusLabels.FILTER_ONLY_FROZEN ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ONLY_FROZEN))
+                MainMenuStatusLabels.FILTER_ONLY_UNFROZEN ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ONLY_UNFROZEN))
+                MainMenuStatusLabels.FILTER_ONLY_ONEKEY ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ONLY_ONEKEY))
+                MainMenuStatusLabels.FILTER_ONEKEY_UNFREEZE ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ONEKEY_UNFREEZE))
+                MainMenuStatusLabels.FILTER_ONLY_SYSTEM ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ONLY_SYSTEM))
+                MainMenuStatusLabels.FILTER_ONLY_USER ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ONLY_USER))
+                MainMenuStatusLabels.FILTER_FREEZE_ONCE_QUIT ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_FREEZE_ONCE_QUIT))
+                MainMenuStatusLabels.FILTER_UNFROZEN_USER ->
+                    generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_UNFROZEN_USER))
+                else -> generateList(MainListFilter.BuiltIn(MainMenuStatusLabels.FILTER_ALL))
             }
         }
         initThread.start()
@@ -2322,18 +2314,6 @@ class Main : FreezeYouBaseActivity() {
             APPListViewOnClickMode_createFUFShortcut to (R.id.menu_onClickFunc_createFUFShortcut to R.string.createDisEnableShortCut)
         )
 
-        private const val SORT_BY_DEFAULT = 0
-        private const val SORT_BY_NO = 1
-        private const val SORT_BY_UF_ASCENDING = 2
-        private const val SORT_BY_UF_DESCENDING = 3
-        private const val SORT_BY_FF_ASCENDING = 4
-        private const val SORT_BY_FF_DESCENDING = 5
-        private const val SORT_BY_US_ASCENDING = 6
-        private const val SORT_BY_US_DESCENDING = 7
-        private const val SORT_BY_ALPHABETICAL = 8
-        private const val SORT_BY_LAST_INSTALLED = 9
-        private const val SORT_BY_LAST_UPDATED = 10
-
         private fun addNotAvailablePair(context: Context, AppList: MutableList<MutableMap<String, Any?>>) {
             val keyValuePair: MutableMap<String, Any?> = HashMap()
             keyValuePair["Img"] = android.R.drawable.sym_def_app_icon
@@ -2343,5 +2323,10 @@ class Main : FreezeYouBaseActivity() {
             keyValuePair["UpdateTime"] = 0L
             AppList.add(keyValuePair)
         }
+    }
+
+    private sealed class MainListFilter {
+        data class BuiltIn(val code: String) : MainListFilter()
+        data class Custom(val name: String, val packages: String) : MainListFilter()
     }
 }
