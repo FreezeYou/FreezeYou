@@ -95,10 +95,10 @@ android {
 
 dependencies {
     implementation fileTree(include: ['*.aar'], dir: 'libs') // Contains Tray
-    implementation 'com.tencent:mmkv:2.4.3'
+    implementation 'com.tencent:mmkv:2.5.0'
     implementation 'com.getkeepsafe.relinker:relinker:1.4.5'
 
-    def activity_version = "1.13.0"
+    def activity_version = "1.13.1"
 
     // Java language implementation
     implementation "androidx.activity:activity:$activity_version"
@@ -118,11 +118,11 @@ dependencies {
 
     implementation "androidx.biometric:biometric:1.4.0"
 
-    def core_version = "1.19.1"
+    def core_version = "1.20.0"
     implementation "androidx.core:core:$core_version"
     implementation "androidx.core:core-ktx:$core_version"
 
-    def fragment_version = "1.9.1"
+    def fragment_version = "1.9.2"
     implementation "androidx.fragment:fragment:$fragment_version"
     debugImplementation "androidx.fragment:fragment-testing:$fragment_version"
 
@@ -144,7 +144,7 @@ dependencies {
 
     def composeBom = platform('androidx.compose:compose-bom:2026.12.00')
     implementation composeBom
-    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation "androidx.activity:activity-compose:$activity_version"
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.foundation:foundation'
     implementation 'androidx.compose.material3:material3'
