@@ -53,6 +53,13 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="com.rosan.dhizuku.permission.API" />
+    <!-- Dhizuku hide mode only uses the device-policy API. -->
+    <uses-permission
+        android:name="com.rosan.dhizuku.permission.BUGREPORT"
+        tools:node="remove" />
+    <uses-permission
+        android:name="com.rosan.dhizuku.permission.SECURITY_LOG"
+        tools:node="remove" />
 
     <!-- Dhizuku's provider and permission activity must be visible on Android 11+. -->
     <queries>
